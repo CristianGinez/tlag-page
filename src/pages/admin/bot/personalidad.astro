@@ -1,8 +1,12 @@
 ---
-import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
+import AdminShell from '@/features/admin/components/AdminShell.astro';
 import PersonalityView from '@/features/bot-admin/components/PersonalityView.tsx';
 ---
 
-<BotAdminLayout title="Personalidad del Bot" active="personalidad">
+<AdminShell
+  title="Cómo habla"
+  active="personalidad"
+  description="Lo que el bot aprendió de cómo habla el server."
+>
   <PersonalityView client:load />
-</BotAdminLayout>
+</AdminShell>

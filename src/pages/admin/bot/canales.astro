@@ -1,8 +1,12 @@
 ---
-import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
+import AdminShell from '@/features/admin/components/AdminShell.astro';
 import ChannelsManager from '@/features/bot-admin/components/ChannelsManager.tsx';
 ---
 
-<BotAdminLayout title="Configuración de Canales" active="canales">
+<AdminShell
+  title="Dónde habla"
+  active="canales"
+  description="En qué canales puede hablar el bot solo y cada cuánto."
+>
   <ChannelsManager client:load />
-</BotAdminLayout>
+</AdminShell>
