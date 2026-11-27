@@ -2,6 +2,21 @@ import React, { useState } from 'react';
 import type { Category, Nominee } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
 
+const CATEGORY_LABELS = {
+  title: 'Título',
+  description: 'Descripción',
+  icon: 'Icono',
+  color: 'Color',
+  tvBackground: 'Fondo de la TV',
+} as const;
+
+const NOMINEE_LABELS = {
+  name: 'Nombre',
+  creator: 'Creador',
+  image: 'Imagen (URL)',
+  description: 'Descripción',
+} as const;
+
 interface AwardsManagerProps {
   initialCategories: Category[];
 }
@@ -73,42 +88,48 @@ export const AwardsManager: React.FC<AwardsManagerProps> = ({ initialCategories 
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-2">
       {msg && (
-        <div className={`fixed top-6 right-6 z-50 px-4 py-2 rounded-lg font-bold text-sm shadow-xl ${msg.startsWith('✓') ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <div
+          role="status"
+          className={`fixed right-6 top-6 z-50 rounded-lg border border-[#1f1f23] bg-[#111113] px-4 py-2 text-[13px] font-semibold ${msg.startsWith('✓') ? 'text-[#ececef]' : 'text-[#f87171]'}`}
+        >
           {msg}
         </div>
       )}
 
       {saving && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-black/80 px-4 py-2 rounded-full text-white text-sm">
-          Guardando...
+        <div className="fixed left-1/2 top-6 z-50 -translate-x-1/2 rounded-lg border border-[#1f1f23] bg-[#111113] px-4 py-2 text-[13px] text-[#a3a3ad]">
+          Guardando…
         </div>
       )}
 
-      {categories.map((cat) => (
-        <div key={cat.id} className="bg-[#0f0f0f] border border-white/10 rounded-xl overflow-hidden">
+      {categories.map((cat) => {
+        const open = openCatId === cat.id;
+        return (
+        <div key={cat.id} className="adm-card p-0">
           <button
-            onClick={() => setOpenCatId(openCatId === cat.id ? null : cat.id)}
-            className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors text-left"
+            type="button"
+            onClick={() => setOpenCatId(open ? null : cat.id)}
+            aria-expanded={open}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg bg-transparent px-[14px] py-3 text-left hover:bg-white/[0.03]"
           >
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">{cat.icon}</span>
-              <span className="font-bold font-orbitron text-white text-sm uppercase">{cat.title}</span>
-              <span className="text-xs text-gray-500 font-mono">ID: {cat.id}</span>
-            </div>
-            <span className="text-gray-400 text-xs">{openCatId === cat.id ? '▲' : '▼'}</span>
+            <span className="flex min-w-0 items-baseline gap-3">
+              <span className="truncate font-semibold text-[#ececef]">{cat.title}</span>
+              <span className="adm-mono flex-none text-[#6e6e78]">{cat.id}</span>
+            </span>
+            <span className="flex-none text-xs text-[#a3a3ad]">{open ? 'Cerrar' : 'Editar'}</span>
           </button>
 
-          {openCatId === cat.id && (
-            <div className="border-t border-white/5 p-5 space-y-6">
+          {open && (
+            <div className="flex flex-col gap-5 border-t border-[#1f1f23] px-[14px] py-4">
               {/* Editar campos de categoría */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {(['title', 'description', 'icon', 'color', 'tvBackground'] as const).map(field => (
-                  <label key={field} className="block">
-                    <span className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">{field}</span>
+                  <label key={field} className="flex flex-col gap-1">
+                    <span className="adm-label">{CATEGORY_LABELS[field]}</span>
                     <input
-                      className="mt-1 w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-500"
+                      className="adm-input"
                       defaultValue={(cat as any)[field] ?? ''}
                       onBlur={e => {
                         const updated = { ...cat, [field]: e.target.value };
@@ -119,61 +140,63 @@ export const AwardsManager: React.FC<AwardsManagerProps> = ({ initialCategories 
                 ))}
               </div>
               <button
+                type="button"
                 onClick={() => saveCategory(cat)}
-                className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-lg transition-colors"
+                className="adm-btn self-start"
               >
-                Guardar Categoría
+                Guardar categoría
               </button>
 
               {/* Nominados */}
-              <div>
-                <h4 className="text-xs text-gray-400 uppercase font-bold mb-3">Nominados ({cat.nominees.length})</h4>
-                <div className="space-y-2">
-                  {cat.nominees.map((nom: any, idx) => (
-                    <div key={nom.id ?? nom.name} className="bg-black/30 border border-white/5 rounded-lg p-3">
-                      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-2">
-                        {(['name', 'creator', 'image', 'description'] as const).map(f => (
-                          <label key={f} className="block">
-                            <span className="text-[9px] text-gray-600 uppercase font-bold">{f}</span>
-                            <input
-                              className="mt-0.5 w-full bg-black/50 border border-white/10 rounded px-2 py-1 text-white text-xs focus:outline-none focus:border-purple-500"
-                              defaultValue={(nom as any)[f] ?? ''}
-                              onBlur={e => {
-                                const updated = { ...nom, [f]: e.target.value };
-                                setCategories(prev => prev.map(c =>
-                                  c.id === cat.id
-                                    ? { ...c, nominees: c.nominees.map((n: any, i) => i === idx ? updated : n) }
-                                    : c
-                                ));
-                              }}
-                            />
-                          </label>
-                        ))}
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => saveNominee(cat.id, nom, idx)}
-                          className="px-3 py-1 bg-green-700 hover:bg-green-600 text-white text-[10px] font-bold rounded transition-colors"
-                        >
-                          Guardar
-                        </button>
-                        {nom.id && (
-                          <button
-                            onClick={() => deleteNominee(nom.id, cat.id, nom.name)}
-                            className="px-3 py-1 bg-red-900/50 hover:bg-red-700 text-red-400 hover:text-white text-[10px] font-bold rounded transition-colors"
-                          >
-                            Eliminar
-                          </button>
-                        )}
-                      </div>
+              <div className="flex flex-col gap-2">
+                <h3 className="text-[13px]">Nominados ({cat.nominees.length})</h3>
+                {cat.nominees.map((nom: any, idx) => (
+                  <div key={nom.id ?? nom.name} className="flex flex-col gap-2 rounded-lg border border-[#1f1f23] bg-[#0d0d0e] p-3">
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+                      {(['name', 'creator', 'image', 'description'] as const).map(f => (
+                        <label key={f} className="flex flex-col gap-1">
+                          <span className="adm-label">{NOMINEE_LABELS[f]}</span>
+                          <input
+                            className="adm-input"
+                            defaultValue={(nom as any)[f] ?? ''}
+                            onBlur={e => {
+                              const updated = { ...nom, [f]: e.target.value };
+                              setCategories(prev => prev.map(c =>
+                                c.id === cat.id
+                                  ? { ...c, nominees: c.nominees.map((n: any, i) => i === idx ? updated : n) }
+                                  : c
+                              ));
+                            }}
+                          />
+                        </label>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => saveNominee(cat.id, nom, idx)}
+                        className="adm-btn-ghost"
+                      >
+                        Guardar
+                      </button>
+                      {nom.id && (
+                        <button
+                          type="button"
+                          onClick={() => deleteNominee(nom.id, cat.id, nom.name)}
+                          className="adm-btn-danger"
+                        >
+                          Eliminar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 };

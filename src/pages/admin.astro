@@ -434,7 +434,7 @@ const badgeCatalog = await getBadgeCatalog();
 
 <script>
   import { supabase } from '../features/auth/lib/supabase';
-  import { getDashboardStats, resetAllVotes } from '../features/admin/lib/admin';
+  import { getDashboardStats, resetAllVotes } from '../features/awards/lib/adminStats';
   const categories = JSON.parse((document.getElementById('admin-categories-data') as HTMLElement)?.dataset.json || '[]');
   
   let intervalId: ReturnType<typeof setInterval>;

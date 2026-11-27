@@ -462,6 +462,36 @@
     outline-offset: 1px;
   }
 
+  /* Pestañas internas de una sección (Tabs.tsx). Neutras: el rojo queda para el menú. */
+  .adm-tabs {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 2px;
+    padding: 3px;
+    background: var(--adm-side);
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+  }
+
+  .adm-tab {
+    padding: 5px 14px;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    font: 500 13px/1.2 Inter, system-ui, sans-serif;
+    color: var(--adm-text-2);
+    cursor: pointer;
+  }
+
+  .adm-tab:hover {
+    color: var(--adm-text);
+  }
+
+  .adm-tab[aria-pressed='true'] {
+    background: var(--adm-border);
+    color: var(--adm-text);
+  }
+
   /* Interruptor de 30×17 px (Toggle.tsx). */
   .adm-toggle {
     position: relative;
