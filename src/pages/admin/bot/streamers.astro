@@ -1,8 +1,12 @@
 ---
-import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
+import AdminShell from '@/features/admin/components/AdminShell.astro';
 import StreamersManager from '@/features/bot-admin/components/StreamersManager.tsx';
 ---
 
-<BotAdminLayout title="Streamers Tracking" active="streamers">
+<AdminShell
+  title="Avisos de stream"
+  active="streamers"
+  description="Cuando alguien de la lista empieza un directo, el bot avisa en Discord."
+>
   <StreamersManager client:load />
-</BotAdminLayout>
+</AdminShell>
