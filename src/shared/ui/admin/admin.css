@@ -1,0 +1,486 @@
+/* Sistema visual del panel admin. Los valores salen del spec del rediseño (sección "Estilo").
+   Todo cuelga de .adm-root para no tocar el resto de la web. */
+
+.adm-root {
+  --adm-bg: #0d0d0e;
+  --adm-side: #0a0a0b;
+  --adm-card: #111113;
+  --adm-border: #1f1f23;
+  --adm-border-strong: #2a2a2f;
+  --adm-divider: #1a1a1e;
+  --adm-text: #ececef;
+  --adm-text-2: #a3a3ad;
+  --adm-muted: #6e6e78;
+  --adm-accent: #dc2626;
+  --adm-accent-hover: #b91c1c;
+  --adm-danger-text: #ef4444;
+  --adm-off: #34343a;
+  --adm-radius: 8px;
+  --adm-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --adm-side-w: 216px;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  font: 400 14px/1.5 Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.adm-root *,
+.adm-root *::before,
+.adm-root *::after {
+  box-sizing: border-box;
+}
+
+/* `hidden` tiene que ganarle a cualquier display de abajo. */
+.adm-root [hidden] {
+  display: none !important;
+}
+
+.adm-root :focus-visible {
+  outline: 2px solid var(--adm-text-2);
+  outline-offset: 2px;
+}
+
+/* ── Estado de verificación ─────────────────────────────── */
+
+.adm-checking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--adm-text-2);
+}
+
+/* ── Estructura ─────────────────────────────────────────── */
+
+.adm-content {
+  min-width: 0;
+}
+
+.adm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1120px;
+  padding: 20px 16px 48px;
+}
+
+.adm-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Menú lateral ───────────────────────────────────────── */
+
+.adm-side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--adm-side-w), 82vw);
+  padding: 16px 10px 12px;
+  background: var(--adm-side);
+  border-right: 1px solid var(--adm-border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Cerrado en el celular: fuera de pantalla y fuera del orden de tabulación. */
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.adm-side[data-open='true'] {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.2s ease, visibility 0s;
+}
+
+.adm-logo {
+  margin: 0 8px 14px;
+  font: 900 14px/1 Orbitron, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--adm-text);
+  text-decoration: none;
+}
+
+.adm-logo span {
+  color: var(--adm-accent);
+}
+
+.adm-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.adm-group {
+  margin: 12px 8px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--adm-muted);
+}
+
+.adm-nav-link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: var(--adm-text-2);
+  text-decoration: none;
+}
+
+.adm-nav-link:hover {
+  color: var(--adm-text);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.adm-nav-link[aria-current='page'] {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.16), rgba(220, 38, 38, 0) 85%);
+  box-shadow: inset 2px 0 0 var(--adm-accent);
+}
+
+.adm-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding: 12px 8px 0;
+  border-top: 1px solid var(--adm-border);
+  font-size: 12.5px;
+}
+
+.adm-side-foot a {
+  color: var(--adm-text-2);
+  text-decoration: none;
+}
+
+.adm-side-foot a:hover {
+  color: var(--adm-text);
+}
+
+.adm-email {
+  color: var(--adm-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-signout {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--adm-text-2);
+  cursor: pointer;
+}
+
+.adm-signout:hover {
+  color: var(--adm-text);
+}
+
+.adm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* ── Barra superior (solo celular) ──────────────────────── */
+
+.adm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px 0 8px;
+  background: var(--adm-side);
+  border-bottom: 1px solid var(--adm-border);
+}
+
+.adm-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--adm-radius);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--adm-text);
+  cursor: pointer;
+}
+
+.adm-topbar-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .adm-app {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .adm-side,
+  .adm-side[data-open='true'] {
+    position: sticky;
+    top: 0;
+    flex: none;
+    width: var(--adm-side-w);
+    height: 100vh;
+    height: 100dvh;
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  .adm-content {
+    flex: 1;
+  }
+
+  .adm-topbar,
+  .adm-backdrop {
+    display: none !important;
+  }
+
+  .adm-main {
+    padding: 28px 32px 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-side,
+  .adm-side[data-open='true'] {
+    transition: none;
+  }
+}
+
+/* ── Tipografía ─────────────────────────────────────────── */
+
+.adm-title {
+  margin: 0;
+  font: 900 20px/1.2 Orbitron, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--adm-text);
+}
+
+.adm-desc {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 13px;
+  color: var(--adm-text-2);
+}
+
+.adm-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--adm-text-2);
+}
+
+.adm-num {
+  margin-top: 2px;
+  font: 600 22px/1.2 Inter, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-mono {
+  font-family: var(--adm-mono);
+  font-size: 12px;
+  color: var(--adm-text-2);
+}
+
+/* ── Bloques ────────────────────────────────────────────── */
+
+.adm-card {
+  padding: 12px 14px;
+  background: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
+}
+
+.adm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--adm-divider);
+}
+
+.adm-row:last-child {
+  border-bottom: 0;
+}
+
+.adm-empty {
+  padding: 16px 0;
+  font-size: 13px;
+  color: var(--adm-text-2);
+}
+
+.adm-error {
+  font-size: 13px;
+  color: #f87171;
+}
+
+.adm-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(220, 38, 38, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  color: #fca5a5;
+}
+
+.adm-live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--adm-accent);
+}
+
+/* Colores de plataforma: solo para el texto con el nombre de la plataforma. */
+.adm-tw { color: #a78bfa; }
+.adm-kk { color: #4ade80; }
+.adm-yt { color: #f87171; }
+
+/* ── Controles ──────────────────────────────────────────── */
+
+/* Las variantes funcionan solas o junto a .adm-btn. */
+.adm-btn,
+.adm-btn-ghost,
+.adm-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--adm-accent);
+  border: 1px solid transparent;
+  border-radius: var(--adm-radius);
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.adm-btn:hover {
+  background: var(--adm-accent-hover);
+}
+
+.adm-btn:disabled,
+.adm-btn-ghost:disabled,
+.adm-btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.adm-btn-ghost,
+.adm-btn-danger {
+  background: transparent;
+  border-color: var(--adm-border-strong);
+  color: var(--adm-text);
+}
+
+.adm-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Destructivo: gris con texto rojo (y la acción pide confirmación). */
+.adm-btn-danger {
+  background: #18181b;
+  color: var(--adm-danger-text);
+}
+
+.adm-btn-danger:hover {
+  background: var(--adm-border);
+}
+
+.adm-input {
+  width: 100%;
+  padding: 7px 10px;
+  background: var(--adm-side);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
+  font: 400 13px/1.4 Inter, system-ui, sans-serif;
+  color: var(--adm-text);
+}
+
+.adm-input::placeholder {
+  color: var(--adm-muted);
+}
+
+.adm-input:focus {
+  border-color: var(--adm-muted);
+  outline: none;
+}
+
+.adm-input:focus-visible {
+  outline: 2px solid var(--adm-text-2);
+  outline-offset: 1px;
+}
+
+/* Interruptor de 30×17 px (Toggle.tsx). */
+.adm-toggle {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  padding: 0;
+  background: var(--adm-off);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.adm-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #9a9aa3;
+  transition: transform 0.15s ease;
+}
+
+.adm-toggle[aria-checked='true'] {
+  background: var(--adm-accent);
+}
+
+.adm-toggle[aria-checked='true']::after {
+  transform: translateX(13px);
+  background: #fff;
+}
+
+.adm-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-toggle::after {
+    transition: none;
+  }
+}

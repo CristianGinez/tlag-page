@@ -1,0 +1,186 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import '@/shared/ui/admin/admin.css';
+import { ADMIN_SECTIONS, type AdminSectionId } from '../lib/adminNav';
+
+interface Props {
+  title: string;
+  active: AdminSectionId;
+  description?: string;
+}
+
+const { title, active, description } = Astro.props;
+
+const groups = [
+  { label: 'Bot', sections: ADMIN_SECTIONS.filter((s) => s.group === 'bot') },
+  { label: 'Web', sections: ADMIN_SECTIONS.filter((s) => s.group === 'web') },
+];
+---
+
+<Layout title={`${title} — Admin TeamLag`} description="Panel de administración del TeamLag" image="/og/default.png">
+  <div class="adm-root">
+    <p id="adm-checking" class="adm-checking">Verificando acceso…</p>
+
+    <div class="adm-app">
+      <!--
+        El menú persiste entre páginas: su estado (visible, correo, abierto) se conserva y la
+        sección activa la recalcula el script en cada navegación.
+      -->
+      <aside id="adm-nav" class="adm-side" aria-label="Menú del admin" transition:persist="admin-nav" hidden>
+        <a href="/admin" class="adm-logo">Team<span>Lag</span></a>
+        <nav class="adm-nav">
+          {groups.map((g) => (
+            <>
+              <p class="adm-group">{g.label}</p>
+              {g.sections.map((s) => (
+                <a
+                  href={s.href}
+                  class="adm-nav-link"
+                  data-section={s.id}
+                  aria-current={s.id === active ? 'page' : undefined}
+                >
+                  {s.label}
+                </a>
+              ))}
+            </>
+          ))}
+        </nav>
+        <div class="adm-side-foot">
+          <a href="/">← Ver la web</a>
+          <span id="adm-email" class="adm-email"></span>
+          <button type="button" class="adm-signout" data-adm-action="signout">Cerrar sesión</button>
+        </div>
+      </aside>
+
+      <div id="adm-backdrop" class="adm-backdrop" data-adm-action="close-menu" hidden></div>
+
+      <div id="adm-content" class="adm-content" data-active={active} hidden>
+        <header class="adm-topbar">
+          <button
+            type="button"
+            id="adm-menu-btn"
+            class="adm-menu-btn"
+            data-adm-action="toggle-menu"
+            aria-controls="adm-nav"
+            aria-expanded="false"
+            aria-label="Abrir menú"
+          >☰</button>
+          <span class="adm-topbar-title">{title}</span>
+        </header>
+
+        <main class="adm-main">
+          <div class="adm-head">
+            <h1 class="adm-title">{title}</h1>
+            {description && <p class="adm-desc">{description}</p>}
+          </div>
+          <slot />
+        </main>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { supabase } from '@/features/auth/lib/supabase';
+  import { isAdminUser } from '@/features/admin/lib/adminGuard';
+  import { sectionForPath } from '@/features/admin/lib/adminNav';
+
+  // Este módulo se ejecuta una sola vez; los listeners de abajo se registran una vez y
+  // buscan los elementos en el DOM actual, que cambia en cada navegación.
+
+  /** Usuario ya confirmado como admin en esta visita (evita volver a consultar al navegar). */
+  let verifiedUserId: string | null = null;
+
+  const byId = (id: string) => document.getElementById(id);
+
+  function reveal(email?: string) {
+    byId('adm-checking')?.setAttribute('hidden', '');
+    byId('adm-nav')?.removeAttribute('hidden');
+    byId('adm-content')?.removeAttribute('hidden');
+    if (email !== undefined) {
+      const el = byId('adm-email');
+      if (el) el.textContent = email;
+    }
+  }
+
+  function markActive() {
+    const content = byId('adm-content');
+    if (!content) return;
+    const current = sectionForPath(location.pathname)?.id ?? content.dataset.active;
+    document.querySelectorAll<HTMLElement>('#adm-nav [data-section]').forEach((link) => {
+      if (link.dataset.section === current) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  function isMenuOpen() {
+    return byId('adm-nav')?.dataset.open === 'true';
+  }
+
+  function setMenu(open: boolean, returnFocus = false) {
+    const nav = byId('adm-nav');
+    const btn = byId('adm-menu-btn');
+    if (nav) nav.dataset.open = String(open);
+    byId('adm-backdrop')?.toggleAttribute('hidden', !open);
+    btn?.setAttribute('aria-expanded', String(open));
+    btn?.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    if (open) nav?.querySelector<HTMLElement>('.adm-nav-link')?.focus();
+    else if (returnFocus) btn?.focus();
+  }
+
+  async function guard() {
+    if (!byId('adm-content')) return; // no es una página del admin
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user || !(user.id === verifiedUserId || (await isAdminUser(user)))) {
+        verifiedUserId = null;
+        window.location.href = '/';
+        return;
+      }
+      verifiedUserId = user.id;
+      reveal(user.email ?? '');
+      document.dispatchEvent(new Event('admin:ready'));
+    } catch {
+      verifiedUserId = null;
+      window.location.href = '/';
+    }
+  }
+
+  async function signOut() {
+    verifiedUserId = null;
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      window.location.href = '/';
+    }
+  }
+
+  document.addEventListener('astro:after-swap', () => {
+    // El aside persistido conserva data-open: se cierra al llegar a la página nueva.
+    setMenu(false);
+    if (!byId('adm-content')) return;
+    markActive();
+    // Ya confirmado en esta visita: se muestra sin pasar por "Verificando acceso…".
+    // guard() vuelve a comprobar la sesión en astro:page-load.
+    if (verifiedUserId) reveal();
+  });
+
+  document.addEventListener('astro:page-load', () => {
+    markActive();
+    void guard();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isMenuOpen()) setMenu(false, true);
+  });
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as Element | null;
+    const action = target?.closest<HTMLElement>('[data-adm-action]')?.dataset.admAction;
+    if (action === 'toggle-menu') setMenu(!isMenuOpen());
+    else if (action === 'close-menu') setMenu(false);
+    else if (action === 'signout') void signOut();
+    else if (target?.closest('#adm-nav a') && isMenuOpen()) setMenu(false);
+  });
+</script>
