@@ -34,12 +34,12 @@ function TagInput({ label, value, onChange }: { label: string; value: string[]; 
 
   return (
     <div>
-      <label className="block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider">{label}</label>
+      <label className="adm-label mb-1 block">{label}</label>
       <div className="flex flex-wrap gap-1.5 mb-2">
         {value.map((tag) => (
-          <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 border border-white/10 text-xs text-white font-mono">
+          <span key={tag} className="inline-flex items-center gap-1 rounded-lg border border-[#1f1f23] bg-[#0a0a0b] px-2 py-0.5 text-xs text-[#ececef]">
             {tag}
-            <button onClick={() => onChange(value.filter((t) => t !== tag))} className="text-gray-500 hover:text-red-400 cursor-pointer">×</button>
+            <button onClick={() => onChange(value.filter((t) => t !== tag))} className="cursor-pointer text-[#6e6e78] hover:text-[#ececef]" aria-label={`Quitar ${tag}`}>×</button>
           </span>
         ))}
       </div>
@@ -49,9 +49,9 @@ function TagInput({ label, value, onChange }: { label: string; value: string[]; 
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
           placeholder="Escribí y Enter"
-          className="flex-1 bg-black border border-gray-700 rounded px-2 py-1.5 text-white text-xs font-mono focus:border-white/40 outline-none"
+          className="adm-input flex-1"
         />
-        <button onClick={add} className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded text-xs text-white transition-colors cursor-pointer">+</button>
+        <button onClick={add} className="adm-btn-ghost" aria-label="Agregar">+</button>
       </div>
     </div>
   );
@@ -88,27 +88,27 @@ function LinksEditor({
   return (
     <div className="mt-6">
       <div className="flex items-center justify-between mb-3">
-        <label className="text-xs text-gray-400 font-mono uppercase tracking-wider">Links sociales</label>
+        <label className="adm-label">Links sociales</label>
         <button
           onClick={addLink}
-          className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs text-white transition-colors cursor-pointer"
+          className="adm-btn-ghost"
         >
           + Agregar link
         </button>
       </div>
 
       {links.length === 0 && (
-        <p className="text-gray-600 text-xs font-mono italic py-2">Sin links aún.</p>
+        <p className="adm-empty">Sin links aún.</p>
       )}
 
       <div className="space-y-3">
         {links.map((link, idx) => (
-          <div key={link.id} className="flex flex-col gap-2 p-3 rounded-xl border border-white/8 bg-white/3">
+          <div key={link.id} className="adm-card flex flex-col gap-2">
             <div className="flex gap-2 items-center">
               <select
                 value={link.platform}
                 onChange={(e) => updateLink(link.id, { platform: e.target.value as VipLinkPlatform })}
-                className="bg-black border border-gray-700 rounded px-2 py-1.5 text-white text-xs font-mono focus:border-white/40 outline-none"
+                className="adm-input w-auto"
               >
                 {PLATFORMS.map((p) => (
                   <option key={p} value={p}>{p}</option>
@@ -118,12 +118,12 @@ function LinksEditor({
                 type="number"
                 value={link.display_order}
                 onChange={(e) => updateLink(link.id, { display_order: Number(e.target.value) })}
-                className="w-14 bg-black border border-gray-700 rounded px-2 py-1.5 text-white text-xs font-mono focus:border-white/40 outline-none"
+                className="adm-input w-16"
                 title="Orden"
               />
               <button
                 onClick={() => removeLink(link.id)}
-                className="ml-auto text-red-500 hover:text-red-400 text-xs cursor-pointer px-2 py-1 rounded hover:bg-red-500/10 transition-colors"
+                className="adm-btn-danger ml-auto" aria-label="Quitar link"
               >
                 ✕
               </button>
@@ -133,14 +133,14 @@ function LinksEditor({
               value={link.url}
               onChange={(e) => updateLink(link.id, { url: e.target.value })}
               placeholder="https://..."
-              className="w-full bg-black border border-gray-700 rounded px-2 py-1.5 text-white text-xs font-mono focus:border-white/40 outline-none"
+              className="adm-input"
             />
             <input
               type="text"
               value={link.label ?? ''}
               onChange={(e) => updateLink(link.id, { label: e.target.value || null })}
               placeholder="Etiqueta visible (opcional)"
-              className="w-full bg-black border border-gray-700 rounded px-2 py-1.5 text-white text-xs font-mono focus:border-white/40 outline-none"
+              className="adm-input"
             />
           </div>
         ))}
@@ -251,13 +251,13 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
 
   const field = (key: keyof typeof EMPTY_VIP, label: string, type: string = 'text', placeholder = '') => (
     <div key={key}>
-      <label className="block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider">{label}</label>
+      <label className="adm-label mb-1 block">{label}</label>
       <input
         type={type}
         value={(editing as any)?.[key] ?? ''}
         onChange={(e) => setEditing((prev) => ({ ...prev, [key]: e.target.value || null }))}
         placeholder={placeholder}
-        className="w-full bg-black border border-gray-700 rounded px-2.5 py-1.5 text-white text-sm font-mono focus:border-white/40 outline-none"
+        className="adm-input"
       />
     </div>
   );
@@ -268,36 +268,36 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
       {!editing && (
         <>
           <div className="flex justify-between items-center mb-6">
-            <p className="text-sm text-gray-400">{vips.length} VIPs</p>
-            <button onClick={openNew} className="px-4 py-2 bg-white text-black font-bold text-xs rounded-lg hover:bg-gray-200 transition-colors cursor-pointer">
+            <p className="adm-label">{vips.length === 1 ? '1 VIP' : `${vips.length} VIPs`}</p>
+            <button onClick={openNew} className="adm-btn">
               + Añadir VIP
             </button>
           </div>
-          {msg && <p className="text-green-400 text-xs font-mono mb-4">{msg}</p>}
-          <div className="space-y-3">
+          {msg && <p className="adm-desc mb-4" role="status">{msg}</p>}
+          <div className="adm-card py-0">
             {vips.map((vip) => (
-              <div key={vip.slug} className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/3 hover:bg-white/5 transition-all">
+              <div key={vip.slug} className="adm-row">
                 <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-black font-orbitron shrink-0 border-2"
-                  style={{ background: `${vip.color}20`, borderColor: `${vip.color}50`, color: vip.color }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#1f1f23] bg-[#0a0a0b] text-sm font-semibold"
+                  style={{ color: vip.color }}
                 >
                   {vip.name.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-bold text-sm flex items-center gap-2">
+                  <p className="flex items-center gap-2 font-semibold">
                     {vip.name}
-                    {vip.user_id && <span className="text-[9px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded font-mono">verificado</span>}
+                    {vip.user_id && <span className="adm-label">· verificado</span>}
                   </p>
-                  <p className="text-gray-500 text-xs font-mono">{vip.slug} · {vip.role} · {(vip.links ?? []).length} links</p>
+                  <p className="adm-mono">{vip.slug} · {vip.role} · {(vip.links ?? []).length} links</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded font-mono ${(vip as any).is_active !== false ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
+                  <span className="adm-label">
                     {(vip as any).is_active !== false ? 'Activo' : 'Inactivo'}
                   </span>
-                  <button onClick={() => toggleActive(vip)} className="text-xs text-gray-500 hover:text-white transition-colors cursor-pointer px-2 py-1 rounded hover:bg-white/5">
-                    Toggle
+                  <button onClick={() => toggleActive(vip)} className="adm-btn-ghost">
+                    {(vip as any).is_active !== false ? 'Desactivar' : 'Activar'}
                   </button>
-                  <button onClick={() => openEdit(vip)} className="text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer px-2 py-1 rounded hover:bg-blue-500/10">
+                  <button onClick={() => openEdit(vip)} className="adm-btn-ghost">
                     Editar
                   </button>
                 </div>
@@ -311,15 +311,15 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
       {editing && (
         <div>
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold font-orbitron text-white">
+            <h3 className="text-base">
               {(editing as Vip).id ? `Editar: ${(editing as Vip).name}` : 'Nuevo VIP'}
             </h3>
-            <button onClick={() => { setEditing(null); setEditLinks([]); }} className="text-gray-500 hover:text-white text-sm cursor-pointer">← Cancelar</button>
+            <button onClick={() => { setEditing(null); setEditLinks([]); }} className="adm-btn-ghost">← Cancelar</button>
           </div>
 
           {/* Read-only: cuenta vinculada */}
           {(editing as Vip).user_id && (
-            <div className="mb-4 px-3 py-2 rounded-lg bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-mono">
+            <div className="adm-card adm-desc mb-4">
               ✓ Cuenta vinculada (user_id: {(editing as Vip).user_id})
             </div>
           )}
@@ -330,19 +330,19 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
             {field('role', 'Rol', 'text', 'Líder del TeamLAG')}
             {field('origin', 'Origen', 'text', 'Neuquén, Argentina')}
             <div>
-              <label className="block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider">Color (hex)</label>
+              <label className="adm-label mb-1 block">Color (hex)</label>
               <div className="flex gap-2 items-center">
                 <input
                   type="color"
                   value={(editing as any).color ?? '#dc2626'}
                   onChange={(e) => setEditing((prev) => ({ ...prev, color: e.target.value }))}
-                  className="w-10 h-9 rounded cursor-pointer bg-transparent border-0 p-0"
+                  className="h-9 w-10 cursor-pointer rounded-lg border-0 bg-transparent p-0"
                 />
                 <input
                   type="text"
                   value={(editing as any).color ?? ''}
                   onChange={(e) => setEditing((prev) => ({ ...prev, color: e.target.value }))}
-                  className="flex-1 bg-black border border-gray-700 rounded px-2.5 py-1.5 text-white text-sm font-mono focus:border-white/40 outline-none"
+                  className="adm-input flex-1 adm-mono"
                 />
               </div>
             </div>
@@ -351,35 +351,35 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
             {field('youtube_channel_id', 'YouTube Channel ID', 'text', 'UCxxxx')}
             {field('discord_id', 'Discord ID', 'text', '123456789012345678')}
             <div>
-              <label className="block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider">Orden de display</label>
+              <label className="adm-label mb-1 block">Orden de display</label>
               <input
                 type="number"
                 value={(editing as any).display_order ?? 99}
                 onChange={(e) => setEditing((prev) => ({ ...prev, display_order: Number(e.target.value) }))}
-                className="w-full bg-black border border-gray-700 rounded px-2.5 py-1.5 text-white text-sm font-mono focus:border-white/40 outline-none"
+                className="adm-input"
               />
             </div>
           </div>
 
           <div className="mb-4">
-            <label className="block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider">Bio</label>
+            <label className="adm-label mb-1 block">Bio</label>
             <textarea
               rows={6}
               value={(editing as any).bio ?? ''}
               onChange={(e) => setEditing((prev) => ({ ...prev, bio: e.target.value || null }))}
               placeholder="Biografía completa..."
-              className="w-full bg-black border border-gray-700 rounded px-2.5 py-2 text-white text-sm font-mono focus:border-white/40 outline-none resize-y"
+              className="adm-input resize-y"
             />
           </div>
 
           <div className="mb-4">
-            <label className="block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider">Música</label>
+            <label className="adm-label mb-1 block">Música</label>
             <textarea
               rows={2}
               value={(editing as any).music ?? ''}
               onChange={(e) => setEditing((prev) => ({ ...prev, music: e.target.value || null }))}
               placeholder="Gustos musicales..."
-              className="w-full bg-black border border-gray-700 rounded px-2.5 py-2 text-white text-sm font-mono focus:border-white/40 outline-none"
+              className="adm-input"
             />
           </div>
 
@@ -403,13 +403,13 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
           />
 
           {msg && (
-            <p className={`text-xs font-mono my-4 ${msg.startsWith('Error') ? 'text-red-400' : 'text-green-400'}`}>{msg}</p>
+            <p className={`my-4 ${msg.startsWith('Error') ? 'adm-error' : 'adm-desc'}`} role={msg.startsWith('Error') ? 'alert' : 'status'}>{msg}</p>
           )}
 
           <button
             onClick={save}
             disabled={saving}
-            className="w-full mt-6 py-3 bg-white hover:bg-gray-200 text-black font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+            className="adm-btn mt-6 w-full"
           >
             {saving ? 'Guardando…' : 'Guardar VIP'}
           </button>
