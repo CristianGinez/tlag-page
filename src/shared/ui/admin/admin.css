@@ -93,6 +93,15 @@
   gap: 4px;
 }
 
+/* Título con algo a su derecha (slot `aside` del shell). En el celular baja a otra línea. */
+.adm-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
 /* ── Menú lateral ───────────────────────────────────────── */
 
 .adm-side {

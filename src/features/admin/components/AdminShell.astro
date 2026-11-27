@@ -3,6 +3,10 @@ import Layout from '@/layouts/Layout.astro';
 import '@/shared/ui/admin/admin.css';
 import { ADMIN_SECTIONS, type AdminSectionId } from '../lib/adminNav';
 
+/**
+ * Slots: el contenido de la sección va en el slot por defecto. El slot opcional `aside`
+ * se pone a la derecha del título (p. ej. la última actividad en el inicio del bot).
+ */
 interface Props {
   title: string;
   active: AdminSectionId;
@@ -70,7 +74,14 @@ const groups = [
 
         <main class="adm-main">
           <div class="adm-head">
-            <h1 class="adm-title">{title}</h1>
+            {Astro.slots.has('aside') ? (
+              <div class="adm-head-row">
+                <h1 class="adm-title">{title}</h1>
+                <slot name="aside" />
+              </div>
+            ) : (
+              <h1 class="adm-title">{title}</h1>
+            )}
             {description && <p class="adm-desc">{description}</p>}
           </div>
           <slot />

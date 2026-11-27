@@ -49,7 +49,7 @@ Supabase uses the **PKCE flow with the session in localStorage, not cookies**. C
 
 - `getSupabase(Astro)` (SSR client in `features/auth/lib/supabase.ts`) usually **cannot see the user** in frontmatter. Don't rely on it for authorization.
 - Protected API routes read `Authorization: Bearer <access_token>`, and client components must send it (`supabase.auth.getSession()` → `session.access_token`). Pattern: `src/pages/api/vip/update.ts`, `src/pages/api/admin/vips.ts`.
-- Admin pages (`/admin`, `/admin/*`) check admin status **client-side** inside an `astro:page-load` handler, then call admin APIs with the Bearer token.
+- Admin pages (`/admin`, `/admin/*`) check admin status **client-side**, once, in `AdminShell` (`features/admin/lib/adminGuard.ts`, inside `astro:page-load`; non-admins are sent to `/`), then their islands call admin APIs with the Bearer token. **No private data is read in SSR on admin pages**: anything in the frontmatter ends up in the HTML for any visitor, so private data is fetched only client-side via `/api/*` with Bearer. Only already-public data (Awards categories, VIPs, league, badge catalog) may be read in the frontmatter.
 - Admin source of truth is the `admin_users` table; `user.app_metadata.is_admin` (Custom Access Token Hook) is only a fast-path/fallback. See `features/bot-admin/lib/botApiAuth.ts` (`requireBotAdmin`) and `pageAuth.ts`.
 - `createServiceClient()` uses `SUPABASE_SERVICE_ROLE_KEY` (server-only) to bypass RLS — used by API routes that validate the token then write (VIPs, badges, Discord sync).
 - Client auth state: nanostores `$currentUser` in `features/auth/stores/authStore.ts`.
@@ -66,9 +66,13 @@ Supabase uses the **PKCE flow with the session in localStorage, not cookies**. C
 
 `VoteButton` → `features/awards/lib/voting.ts` → Supabase Edge Function `vote` (user JWT; checks `is_voting_open` on the `events` row). `admin-reset-votes` Edge Function archives and clears votes. Open/close voting by toggling `events.is_voting_open` for `856a7c16-5436-4776-a844-04dcaafb4656`.
 
+### Admin panel
+
+Every `/admin*` page is `<AdminShell title active description?>` (`features/admin/components/AdminShell.astro`) wrapping one feature island; pages only orchestrate. The shell does the single admin check, the persistent side menu (`transition:persist`), the ☰ bar on mobile and the h1 (optional `aside` slot to its right); pages add no Navbar, Footer, spinner, "← Volver" or own check. Menu entries come from `ADMIN_SECTIONS` in `features/admin/lib/adminNav.ts`; shared styles (`.adm-*`) live in `shared/ui/admin/admin.css`, plus `Toggle` and `optimisticToggle`. `/admin` is the bot home (`BotHome`); `/admin/bot` redirects there. To add a section: create the page with `AdminShell`, add its id to `AdminSectionId` and `ADMIN_SECTIONS` (and `adminNav.test.ts`); bot sections are detailed in `src/features/bot-admin/README.md`.
+
 ### Discord bot admin (Convex)
 
-The Discord bot lives in a separate repo (`tlag-discord-bot`, hosted on Oracle Cloud) with Convex as backend. `/admin/bot/*` pages read via `ConvexHttpClient` and write through `/api/bot/*`, which run `requireBotAdmin()` and forward the user's Supabase JWT to Convex (`setAuth(token)`); Convex re-checks admin itself. `convexClient.ts` returns `null` if `PUBLIC_CONVEX_URL` is missing. Steps for adding a section are in `src/features/bot-admin/README.md`.
+The Discord bot lives in a separate repo (`tlag-discord-bot`, hosted on Oracle Cloud) with Convex as backend. Its Convex functions are **internal** (except `streamAnnouncer:listActive` and the webhooks) and can only be called with the deploy key, which lives in Vercel env vars, on the bot (Oracle) and in the bot's MCP — never in the client bundle. `/admin/bot/*` islands read and write only through `/api/bot/*` (`botGet`/`useBotData` in `features/bot-admin/lib/botApi.ts`); each endpoint runs `requireBotAdmin()` (Bearer + `admin_users`) and then calls Convex with `ConvexHttpClient` + `setAdminAuth(CONVEX_DEPLOY_KEY)`. Steps for adding a section are in `src/features/bot-admin/README.md`.
 
 ### Client scripts & View Transitions
 

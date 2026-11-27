@@ -4,9 +4,7 @@ import { supabase } from '@/features/auth/lib/supabase';
 import { useBotData, botGet } from '../lib/botApi';
 import { Toggle } from '@/shared/ui/admin/Toggle';
 import { optimisticToggle } from '@/shared/ui/admin/optimisticToggle';
-
-const PLATFORM_LABEL: Record<Platform, string> = { twitch: 'Twitch', youtube: 'YouTube', kick: 'Kick' };
-const PLATFORM_CLASS: Record<Platform, string> = { twitch: 'adm-tw', youtube: 'adm-yt', kick: 'adm-kk' };
+import { PLATFORM_LABEL, PLATFORM_CLASS } from '../lib/platform';
 
 interface EditState {
   streamerId: string;

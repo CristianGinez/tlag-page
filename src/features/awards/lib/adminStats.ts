@@ -11,16 +11,6 @@ export async function fetchDashboardStats(): Promise<DashboardStats> {
   return (data ?? {}) as DashboardStats;
 }
 
-/** Versión del panel viejo de `/admin`: devuelve null si falla. Se va con ese panel. */
-export async function getDashboardStats() {
-  const { data, error } = await supabase.rpc('get_admin_stats');
-  if (error) {
-    console.error('Error cargando stats:', error);
-    return null;
-  }
-  return data;
-}
-
 const EDGE_RESET_URL = `${import.meta.env.PUBLIC_SUPABASE_URL}/functions/v1/admin-reset-votes`;
 
 export type ResetVotesResult = { ok: true; archived: number } | { ok: false; error: string };
