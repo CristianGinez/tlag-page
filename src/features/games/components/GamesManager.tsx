@@ -28,13 +28,24 @@ export function GamesManager() {
   const [isNew, setIsNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(true);
   const [scoresFor, setScoresFor] = useState<string | null>(null);
 
   async function load() {
-    const res = await fetch('/api/admin/games', { headers: await authHeaders() });
-    const data = await res.json();
-    if (!res.ok) { setError(data.error ?? 'Error'); return; }
-    setGames(data.games);
+    try {
+      const res = await fetch('/api/admin/games', { headers: await authHeaders() });
+      const data = await res.json();
+      if (!res.ok) { setError(data?.error ?? 'No se pudo cargar el catálogo'); return; }
+      if (!Array.isArray(data?.games)) { setError('Respuesta inesperada del servidor'); return; }
+      setGames(data.games);
+      setError(null);
+      setLoadFailed(false);
+    } catch {
+      setError('No se pudo cargar el catálogo');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { load(); }, []);
@@ -69,7 +80,7 @@ export function GamesManager() {
 
   return (
     <div className="space-y-6">
-      {error && <p className="adm-error">{error}</p>}
+      {error && <p className="adm-error" role="alert">{error}</p>}
 
       <button
         onClick={() => { setEditing({ ...EMPTY }); setIsNew(true); }}
@@ -79,7 +90,8 @@ export function GamesManager() {
       </button>
 
       <div className="adm-card">
-        {games.length === 0 && !error && <p className="adm-empty">Todavía no hay juegos en el catálogo.</p>}
+        {loading && <p className="adm-empty">Cargando…</p>}
+        {!loading && !loadFailed && games.length === 0 && <p className="adm-empty">Todavía no hay juegos en el catálogo.</p>}
         {games.map((g) => (
           <div key={g.slug} className="adm-row flex-wrap">
             <div className="flex-1 min-w-[200px]">

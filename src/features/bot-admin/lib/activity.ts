@@ -1,4 +1,4 @@
-import type { Decision } from '../types';
+import type { BotActivity, Decision } from '../types';
 
 export const DECISIONS: readonly Decision[] = [
   'responded',
@@ -60,4 +60,23 @@ export async function collectRecent<T>(
     cursor = res.continueCursor;
   }
   return rows.slice(0, want);
+}
+
+const STAT_KEYS = [
+  'total', 'responded', 'skipped_filter', 'skipped_classifier',
+  'skipped_human_replied', 'error', 'responseRate',
+] as const;
+
+/** Arma la respuesta de /api/bot/activity con forma fija aunque Convex devuelva algo inesperado. */
+export function normalizeActivity(latest: unknown, recent: unknown, stats: unknown): BotActivity {
+  const page = (latest as { page?: unknown } | null | undefined)?.page;
+  const ts = Array.isArray(page) ? (page[0] as { ts?: unknown } | undefined)?.ts : undefined;
+  const src = (stats && typeof stats === 'object' ? stats : {}) as Record<string, unknown>;
+  const out = {} as Record<(typeof STAT_KEYS)[number], number>;
+  for (const k of STAT_KEYS) out[k] = typeof src[k] === 'number' ? (src[k] as number) : 0;
+  return {
+    latestTs: typeof ts === 'number' ? ts : null,
+    recent: Array.isArray(recent) ? (recent as BotActivity['recent']) : [],
+    stats: out,
+  };
 }

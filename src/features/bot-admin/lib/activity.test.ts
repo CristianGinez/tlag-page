@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decisionLabel, relativeTime, liveDuration, isDecision, DECISIONS, collectRecent } from './activity';
+import { decisionLabel, relativeTime, liveDuration, isDecision, DECISIONS, collectRecent, normalizeActivity } from './activity';
 
 const MIN = 60_000, H = 60 * MIN, D = 24 * H, NOW = 1_800_000_000_000;
 
@@ -85,5 +85,32 @@ describe('collectRecent', () => {
       { page: [7], isDone: true, continueCursor: 'b' },
     ]);
     expect(await collectRecent(fetchPage, 8, 5)).toEqual([7]);
+  });
+});
+
+describe('normalizeActivity', () => {
+  it('rellena con valores por defecto si Convex devuelve formas inesperadas', () => {
+    const r = normalizeActivity(undefined, null, undefined);
+    expect(r.latestTs).toBeNull();
+    expect(r.recent).toEqual([]);
+    expect(r.stats).toEqual({
+      total: 0, responded: 0, skipped_filter: 0, skipped_classifier: 0,
+      skipped_human_replied: 0, error: 0, responseRate: 0,
+    });
+  });
+
+  it('conserva los datos válidos y descarta contadores que no son números', () => {
+    const rows = [{ _id: 'a' }] as any;
+    const r = normalizeActivity({ page: [{ ts: 123 }] }, rows, { total: 4, responded: 3, error: 'x' });
+    expect(r.latestTs).toBe(123);
+    expect(r.recent).toBe(rows);
+    expect(r.stats.total).toBe(4);
+    expect(r.stats.responded).toBe(3);
+    expect(r.stats.error).toBe(0);
+  });
+
+  it('latestTs es null si la página viene vacía o el ts no es número', () => {
+    expect(normalizeActivity({ page: [] }, [], {}).latestTs).toBeNull();
+    expect(normalizeActivity({ page: [{ ts: 'x' }] }, [], {}).latestTs).toBeNull();
   });
 });

@@ -26,7 +26,7 @@ async function requireAdmin(context: Parameters<APIRoute>[0]) {
   return data ? user : null;
 }
 
-/** Publica una entrada del changelog en Discord y la guarda en site_changelog. */
+/** Guarda una entrada en site_changelog y la publica en Discord (si Discord falla, se deshace el guardado). */
 export const POST: APIRoute = async (context) => {
   const user = await requireAdmin(context);
   if (!user) return json({ error: 'No autorizado' }, 401);
@@ -47,19 +47,29 @@ export const POST: APIRoute = async (context) => {
   if (changes.length === 0) return json({ error: 'Faltan las notas' }, 400);
   if (imageUrl && !/^https:\/\//i.test(imageUrl)) return json({ error: 'La imagen debe ser un enlace https' }, 400);
 
-  const sent = await sendChangelogToDiscord(version, changes, imageUrl);
-  if (!sent) return json({ error: 'No se pudo enviar a Discord' }, 502);
+  // Primero se guarda y después se envía: si Discord falla se borra la fila y reintentar es seguro.
+  const db = createServiceClient();
+  const { data: row, error } = await db
+    .from('site_changelog')
+    .insert({
+      version,
+      title: `Actualización v${version}`,
+      body: changes.join('\n'),
+      type: 'update',
+      image: imageUrl ?? null,
+    })
+    .select('id')
+    .single();
+  if (error || !row) {
+    console.error('[api/admin/changelog] site_changelog', error?.message);
+    return json({ error: 'No se pudo guardar en la web' }, 500);
+  }
 
-  const { error } = await createServiceClient().from('site_changelog').insert({
-    version,
-    title: `Actualización v${version}`,
-    body: changes.join('\n'),
-    type: 'update',
-    image: imageUrl ?? null,
-  });
-  if (error) {
-    console.error('[api/admin/changelog] site_changelog', error.message);
-    return json({ error: 'Se envió a Discord, pero no se guardó en la web' }, 500);
+  const sent = await sendChangelogToDiscord(version, changes, imageUrl);
+  if (!sent) {
+    const { error: delError } = await db.from('site_changelog').delete().eq('id', row.id);
+    if (delError) console.error('[api/admin/changelog] rollback', delError.message);
+    return json({ error: 'No se pudo enviar a Discord' }, 502);
   }
 
   await invalidateCache('feed:changelog:5');

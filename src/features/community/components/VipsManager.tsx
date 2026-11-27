@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/features/auth/lib/supabase';
+import { Toggle } from '@/shared/ui/admin/Toggle';
+import { optimisticToggle } from '@/shared/ui/admin/optimisticToggle';
 import type { Vip, VipLink, VipLinkPlatform } from '../types';
 
 async function authHeader(): Promise<Record<string, string>> {
@@ -155,6 +157,8 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
   const [editLinks, setEditLinks] = useState<VipLink[]>([]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [togglingSlugs, setTogglingSlugs] = useState<Set<string>>(new Set());
 
   function openNew() {
     setEditing({ ...EMPTY_VIP, links: [] } as any);
@@ -233,20 +237,34 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
     finally { setSaving(false); }
   }
 
-  async function toggleActive(vip: Vip) {
-    const payload = { ...vip, is_active: !(vip as any).is_active };
-    delete (payload as any).links;
-    delete (payload as any).vip_links;
-    const headers = await authHeader();
-    const res = await fetch('/api/admin/vips', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...headers },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setVips((prev) => prev.map((v) => v.slug === data.slug ? { ...v, ...(data as Vip), links: v.links } : v));
-    }
+  async function toggleActive(vip: Vip, next: boolean) {
+    const slug = vip.slug;
+    setRowErrors((prev) => { const n = { ...prev }; delete n[slug]; return n; });
+    setTogglingSlugs((prev) => new Set(prev).add(slug));
+    const setActive = (v: boolean) =>
+      setVips((prev) => prev.map((x) => (x.slug === slug ? ({ ...x, is_active: v } as Vip) : x)));
+    const result = await optimisticToggle(
+      (vip as any).is_active !== false,
+      next,
+      async () => {
+        const payload = { ...vip, is_active: next };
+        delete (payload as any).links;
+        delete (payload as any).vip_links;
+        const headers = await authHeader();
+        const res = await fetch('/api/admin/vips', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headers },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          throw new Error(data?.error || 'No se pudo guardar');
+        }
+      },
+      setActive,
+    );
+    if (!result.ok) setRowErrors((prev) => ({ ...prev, [slug]: result.error }));
+    setTogglingSlugs((prev) => { const n = new Set(prev); n.delete(slug); return n; });
   }
 
   const field = (key: keyof typeof EMPTY_VIP, label: string, type: string = 'text', placeholder = '') => (
@@ -276,7 +294,7 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
           {msg && <p className="adm-desc mb-4" role="status">{msg}</p>}
           <div className="adm-card py-0">
             {vips.map((vip) => (
-              <div key={vip.slug} className="adm-row">
+              <div key={vip.slug} className="adm-row flex-wrap">
                 <div
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#1f1f23] bg-[#0a0a0b] text-sm font-semibold"
                   style={{ color: vip.color }}
@@ -294,13 +312,17 @@ export function VipsManager({ initialVips }: { initialVips: Vip[] }) {
                   <span className="adm-label">
                     {(vip as any).is_active !== false ? 'Activo' : 'Inactivo'}
                   </span>
-                  <button onClick={() => toggleActive(vip)} className="adm-btn-ghost">
-                    {(vip as any).is_active !== false ? 'Desactivar' : 'Activar'}
-                  </button>
+                  <Toggle
+                    checked={(vip as any).is_active !== false}
+                    onChange={(v) => void toggleActive(vip, v)}
+                    label={`${vip.name} activo`}
+                    disabled={togglingSlugs.has(vip.slug)}
+                  />
                   <button onClick={() => openEdit(vip)} className="adm-btn-ghost">
                     Editar
                   </button>
                 </div>
+                {rowErrors[vip.slug] && <p className="adm-error w-full" role="alert">{rowErrors[vip.slug]}</p>}
               </div>
             ))}
           </div>

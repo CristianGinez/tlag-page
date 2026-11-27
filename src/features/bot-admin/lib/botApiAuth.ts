@@ -1,18 +1,13 @@
 /**
- * Helper compartido para endpoints `/api/bot/*` (mutaciones del bot).
+ * Helper compartido para endpoints `/api/bot/*` (mutaciones y lecturas del bot).
  *
- * Flujo:
+ * Flujo de `requireBotAdmin`:
  *   1. Verifica que el usuario tiene sesión válida en Supabase.
- *   2. Verifica que es admin (lee `admin_users` en DB, fallback en JWT claim).
- *   3. Devuelve el `access_token` del usuario para que el endpoint
- *      lo pase a `ConvexHttpClient.setAuth()` — Convex valida el JWT
- *      contra el JWKS público de Supabase y aplica `requireAdmin`.
+ *   2. Verifica que es admin (lee `admin_users` en DB, fallback en el claim del JWT).
  *
- * Defensa en profundidad:
- *   - Astro chequea admin (acá).
- *   - Convex chequea admin (en `convex/lib/auth.ts → requireAdmin`).
- *
- * Si Astro o Convex fallan, el otro frena la operación.
+ * Los endpoints llaman a Convex con `setAdminAuth(CONVEX_DEPLOY_KEY)` (clave de
+ * servidor), así que Convex NO vuelve a comprobar el admin: `requireBotAdmin`
+ * es la única barrera. Todo endpoint `/api/bot/*` debe llamarlo antes de tocar Convex.
  */
 
 import type { APIRoute } from 'astro';

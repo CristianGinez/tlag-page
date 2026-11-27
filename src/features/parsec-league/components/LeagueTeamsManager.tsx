@@ -104,7 +104,7 @@ export const LeagueTeamsManager: React.FC<LeagueTeamsManagerProps> = ({ initialT
                 />
               </td>
               <td className="px-2 py-2.5">
-                <button onClick={() => saveTeam(team)} className="adm-btn">
+                <button onClick={() => saveTeam(team)} className="adm-btn-ghost">
                   Guardar
                 </button>
               </td>

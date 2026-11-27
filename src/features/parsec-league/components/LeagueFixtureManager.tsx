@@ -117,7 +117,7 @@ export const LeagueFixtureManager: React.FC<LeagueFixtureManagerProps> = ({ init
                       match_date: current.status === 'played' ? 'Finalizado' : current.date,
                     });
                   }}
-                  className="adm-btn"
+                  className="adm-btn-ghost"
                 >
                   Guardar
                 </button>

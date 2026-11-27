@@ -53,7 +53,7 @@ export default function PersonalityView() {
       {loadError && loadedOnce.current && (
         <p className="adm-error" role="alert">No se pudo actualizar la personalidad: {loadError}</p>
       )}
-      {success && <p className="adm-live" role="status">Listo, el bot volvió a aprender.</p>}
+      {success && <p className="text-[13px] text-[#4ade80]" role="status">Listo, el bot volvió a aprender.</p>}
     </>
   );
 

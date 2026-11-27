@@ -157,7 +157,7 @@ export default function StreamersManager() {
   }
 
   async function handleDelete(s: TrackedStreamer) {
-    if (!confirm('¿Borrar este streamer? Esto desuscribe el webhook.')) return;
+    if (!confirm('¿Quitar este streamer? Esto desuscribe el webhook.')) return;
     setRowError(s._id, null);
     setRowSaving(s._id, true);
     try {

@@ -50,7 +50,7 @@ Supabase uses the **PKCE flow with the session in localStorage, not cookies**. C
 - `getSupabase(Astro)` (SSR client in `features/auth/lib/supabase.ts`) usually **cannot see the user** in frontmatter. Don't rely on it for authorization.
 - Protected API routes read `Authorization: Bearer <access_token>`, and client components must send it (`supabase.auth.getSession()` → `session.access_token`). Pattern: `src/pages/api/vip/update.ts`, `src/pages/api/admin/vips.ts`.
 - Admin pages (`/admin`, `/admin/*`) check admin status **client-side**, once, in `AdminShell` (`features/admin/lib/adminGuard.ts`, inside `astro:page-load`; non-admins are sent to `/`), then their islands call admin APIs with the Bearer token. **No private data is read in SSR on admin pages**: anything in the frontmatter ends up in the HTML for any visitor, so private data is fetched only client-side via `/api/*` with Bearer. Only already-public data (Awards categories, VIPs, league, badge catalog) may be read in the frontmatter.
-- Admin source of truth is the `admin_users` table; `user.app_metadata.is_admin` (Custom Access Token Hook) is only a fast-path/fallback. See `features/bot-admin/lib/botApiAuth.ts` (`requireBotAdmin`) and `pageAuth.ts`.
+- Admin source of truth is the `admin_users` table; `user.app_metadata.is_admin` (Custom Access Token Hook) is only a fast-path/fallback. See `features/bot-admin/lib/botApiAuth.ts` (`requireBotAdmin`) and `features/admin/lib/adminGuard.ts`.
 - `createServiceClient()` uses `SUPABASE_SERVICE_ROLE_KEY` (server-only) to bypass RLS — used by API routes that validate the token then write (VIPs, badges, Discord sync).
 - Client auth state: nanostores `$currentUser` in `features/auth/stores/authStore.ts`.
 

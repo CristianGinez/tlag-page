@@ -18,6 +18,7 @@ async function fetchVips(): Promise<LinkRow[]> {
   const res = await fetch('/api/admin/vips', { headers: await authHeaders() });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
+  if (!Array.isArray(data)) throw new Error('Respuesta inesperada del servidor');
   return data as LinkRow[];
 }
 
@@ -157,7 +158,7 @@ export default function VipAccountLinks() {
                         disabled={busy}
                         className="adm-input w-52"
                       />
-                      <button type="submit" className="adm-btn" disabled={busy}>
+                      <button type="submit" className="adm-btn-ghost" disabled={busy}>
                         {busy ? 'Vinculando…' : 'Vincular'}
                       </button>
                     </form>

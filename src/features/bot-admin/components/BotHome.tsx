@@ -97,7 +97,9 @@ export default function BotHome() {
   }, []);
 
   // ── Última actividad (junto al título) ──
-  const act = activity.data;
+  const act = activity.data && typeof activity.data === 'object' ? activity.data : null;
+  const liveList = Array.isArray(live.data) ? live.data : null;
+  const recentList = act && Array.isArray(act.recent) ? act.recent : [];
   const lastActivity = act && (
     <span className="adm-label" title={act.latestTs ? fullFmt.format(act.latestTs) : undefined}>
       {act.latestTs ? `Última actividad ${relativeTime(act.latestTs, now)}` : 'Sin actividad registrada'}
@@ -105,8 +107,8 @@ export default function BotHome() {
   );
 
   // ── Números ──
-  const counts = streamers.data && streamerCounts(streamers.data);
-  const talking = channels.data && talkingChannels(channels.data);
+  const counts = Array.isArray(streamers.data) ? streamerCounts(streamers.data) : null;
+  const talking = Array.isArray(channels.data) ? talkingChannels(channels.data) : null;
   const learnedAt = personality.data?.lastLearnedAt;
 
   return (
@@ -150,11 +152,11 @@ export default function BotHome() {
       <section className="flex flex-col gap-2" aria-labelledby="home-live">
         <div className="flex items-center gap-2">
           <h2 id="home-live">En vivo ahora</h2>
-          {live.data && live.data.length > 0 && (
-            <span className="adm-live" aria-label={`${live.data.length} en vivo`}>{live.data.length}</span>
+          {liveList && liveList.length > 0 && (
+            <span className="adm-live" aria-label={`${liveList.length} en vivo`}>{liveList.length}</span>
           )}
         </div>
-        {live.data === null ? (
+        {liveList === null ? (
           live.loadError ? (
             <p className="adm-error">No se pudo cargar quién está en vivo: {live.loadError}</p>
           ) : (
@@ -163,11 +165,11 @@ export default function BotHome() {
         ) : (
           <>
             <StaleNote error={live.loadError} />
-            {live.data.length === 0 ? (
+            {liveList.length === 0 ? (
               <p className="adm-empty">Nadie en vivo ahora</p>
             ) : (
               <div className="adm-card py-0">
-                {live.data.map((s) => (
+                {liveList.map((s) => (
                   <a
                     key={`${s.platform}:${s.streamUrl}`}
                     href={s.streamUrl}
@@ -204,11 +206,11 @@ export default function BotHome() {
         ) : (
           <>
             <StaleNote error={activity.loadError} />
-            {act.recent.length === 0 ? (
+            {recentList.length === 0 ? (
               <p className="adm-empty">Todavía no hay actividad</p>
             ) : (
               <div className="adm-card py-0">
-                {act.recent.map((r) => (
+                {recentList.map((r) => (
                   <div key={r._id} className="adm-row items-baseline">
                     <span className="adm-mono flex-none" title={fullFmt.format(r.ts)}>{rowTime(r.ts, now)}</span>
                     <span className="min-w-0 truncate font-semibold">#{r.channelName ?? r.channelId}</span>
@@ -220,7 +222,7 @@ export default function BotHome() {
               </div>
             )}
             <p className="adm-desc">
-              Hoy: {act.stats.responded || 0} respuestas · {ignoredCount(act.stats)} mensajes ignorados
+              Hoy: {act.stats?.responded || 0} respuestas · {act.stats ? ignoredCount(act.stats) : 0} mensajes ignorados
             </p>
           </>
         )}

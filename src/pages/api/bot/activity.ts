@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { ConvexHttpClient } from 'convex/browser';
 import { requireBotAdmin, json } from '@/features/bot-admin/lib/botApiAuth';
-import { collectRecent } from '@/features/bot-admin/lib/activity';
+import { collectRecent, normalizeActivity } from '@/features/bot-admin/lib/activity';
 import type { BotActivity, BotInterventionLog } from '@/features/bot-admin/types';
 
 export const prerender = false;
@@ -31,11 +31,7 @@ export const GET: APIRoute = async (context) => {
       }),
       convex.query('interventions:stats24h' as any, {}),
     ]);
-    const result: BotActivity = {
-      latestTs: latest.page[0]?.ts ?? null,
-      recent,
-      stats,
-    };
+    const result: BotActivity = normalizeActivity(latest, recent, stats);
     return json({ ok: true, result });
   } catch (err: any) {
     console.error('[api/bot/activity]', err?.message ?? err);
