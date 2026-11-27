@@ -1,11 +1,12 @@
 // src/lib/discord.ts
 
-export async function sendChangelogToDiscord(version: string, changes: string[], imageUrl?: string) {
+/** Envía el changelog al webhook de Discord. Devuelve true si Discord lo aceptó. */
+export async function sendChangelogToDiscord(version: string, changes: string[], imageUrl?: string): Promise<boolean> {
     const webhookUrl = import.meta.env.DISCORD_WEBHOOK_URL;
 
     if (!webhookUrl) {
         console.error("Falta la variable DISCORD_WEBHOOK_URL");
-        return;
+        return false;
     }
 
     // Formato del mensaje (Embed)
@@ -45,10 +46,13 @@ export async function sendChangelogToDiscord(version: string, changes: string[],
 
         if (response.ok) {
             console.log("✅ Changelog enviado a Discord correctamente.");
+            return true;
         } else {
             console.error("❌ Error enviando a Discord:", await response.text());
+            return false;
         }
     } catch (error) {
         console.error("❌ Error de red:", error);
+        return false;
     }
 }

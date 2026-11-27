@@ -2,41 +2,10 @@
 import Layout from '../layouts/Layout.astro';
 import Navbar from '../layouts/Navbar.astro';
 import Footer from '../layouts/Footer.astro';
-import { sendChangelogToDiscord } from '../features/admin/lib/discord';
 import { getCategories, EVENT_ID_2025 } from '../features/awards/lib/awardsData';
-import { getSupabase } from '../features/auth/lib/supabase';
 import { getBadgeCatalog } from '../features/achievements/lib/achievementsData';
 const adminCategories = await getCategories(EVENT_ID_2025);
 const badgeCatalog = await getBadgeCatalog();
-
-// Si es un POST (click al botón), enviamos el mensaje
-if (Astro.request.method === 'POST') {
-    try {
-        const data = await Astro.request.formData();
-        const version = data.get('version') as string;
-        const notes = data.get('notes') as string;
-        const imageUrl = data.get('imageUrl') as string;
-        
-        // Convertimos el texto del textarea en array de cambios
-        const changesArray = notes.split('\n').filter(line => line.trim() !== '');
-        
-        await sendChangelogToDiscord(
-            version,
-            changesArray,
-            imageUrl ? imageUrl : undefined // Si está vacío, enviamos undefined
-        );
-        const ssrSupabase = getSupabase(Astro);
-        await ssrSupabase.from('site_changelog').insert({
-          version,
-          title: `Actualización v${version}`,
-          body: changesArray.join('\n'),
-          type: 'update',
-          image: imageUrl || null,
-        });
-    } catch (e) {
-        console.error("Error al enviar:", e);
-    }
-}
 ---
 
 <Layout title="Panel de Control - LAGAWARDS">
@@ -386,7 +355,7 @@ if (Astro.request.method === 'POST') {
   <div class="container mx-auto p-10 text-white">
         <h1 class="text-3xl font-bold mb-8 text-yellow-500">Publicar Changelog en Discord</h1>
         
-        <form method="POST" class="bg-gray-900 p-6 rounded-xl border border-white/10 max-w-lg">
+        <form id="changelog-form" class="bg-gray-900 p-6 rounded-xl border border-white/10 max-w-lg">
             
             <div class="mb-4">
                 <label class="block text-sm mb-2 text-gray-400">Versión</label>
@@ -408,10 +377,53 @@ if (Astro.request.method === 'POST') {
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037 13.46 13.46 0 0 0-2.314 4.249 13.473 13.473 0 0 0-2.315-4.249.073.073 0 0 0-.079-.037 19.793 19.793 0 0 0-4.885 1.515.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.896 19.896 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
                 Enviar a Discord
             </button>
+            <p id="changelog-status" class="text-sm mt-3 hidden" role="status"></p>
         </form>
     </div>
   <Footer />
 </Layout>
+
+<script>
+  import { supabase } from '../features/auth/lib/supabase';
+
+  // Publicar changelog: va a /api/admin/changelog con el token (el endpoint verifica admin).
+  document.addEventListener('astro:page-load', () => {
+    const form = document.getElementById('changelog-form') as HTMLFormElement | null;
+    const status = document.getElementById('changelog-status');
+    if (!form || !status || form.dataset.bound) return;
+    form.dataset.bound = '1';
+
+    const show = (text: string, ok: boolean) => {
+      status.textContent = text;
+      status.classList.remove('hidden', 'text-green-400', 'text-red-400');
+      status.classList.add(ok ? 'text-green-400' : 'text-red-400');
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+      if (button) button.disabled = true;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return show('Tu sesión expiró. Vuelve a iniciar sesión.', false);
+        const fd = new FormData(form);
+        const res = await fetch('/api/admin/changelog', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ version: fd.get('version'), notes: fd.get('notes'), imageUrl: fd.get('imageUrl') }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return show(data.error ?? `Error ${res.status}`, false);
+        show('Enviado a Discord y publicado en la web.', true);
+        form.reset();
+      } catch (err) {
+        show(err instanceof Error ? err.message : String(err), false);
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
+  });
+</script>
 
 <style>
     .custom-scrollbar::-webkit-scrollbar { width: 4px; }
