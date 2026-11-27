@@ -41,7 +41,7 @@ Las secciones del menú están en `ADMIN_SECTIONS` (`src/features/admin/lib/admi
 | `/admin/bot/miembros` | `MembersTable.tsx` | Miembros (solo lectura) |
 | `/admin/bot/auditoria` | `ActivityLog.tsx` | Registro de decisiones, con filtro y "Cargar más" |
 
-Endpoints: `/api/bot/streamers|channels|members|personality|reaction-roles` (GET; POST con `{ action, ...args }`), `/api/bot/activity`, `/api/bot/interventions?decision=&cursor=` y `/api/bot/live`.
+Endpoints: `/api/bot/streamers|channels|personality|reaction-roles` (GET; POST con `{ action, ...args }`) y, solo GET, `/api/bot/members`, `/api/bot/activity`, `/api/bot/interventions?decision=&cursor=` y `/api/bot/live`.
 
 ## Agregar una sección
 
