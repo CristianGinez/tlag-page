@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decisionLabel, relativeTime, liveDuration, isDecision, DECISIONS } from './activity';
+import { decisionLabel, relativeTime, liveDuration, isDecision, DECISIONS, collectRecent } from './activity';
 
 const MIN = 60_000, H = 60 * MIN, D = 24 * H, NOW = 1_800_000_000_000;
 
@@ -40,4 +40,50 @@ describe('liveDuration', () => {
     [NOW - 2 * H, '2 h'],
     [NOW - 30_000, '1 min'],
   ])('%i → %s', (start, txt) => expect(liveDuration(start, NOW)).toBe(txt));
+});
+
+describe('collectRecent', () => {
+  type P = { page: number[]; isDone: boolean; continueCursor: string };
+  const pager = (pages: P[]) => {
+    let i = 0;
+    const calls: (string | null)[] = [];
+    const fetchPage = async (cursor: string | null) => {
+      calls.push(cursor);
+      return pages[Math.min(i++, pages.length - 1)];
+    };
+    return { fetchPage, calls };
+  };
+
+  it('para al juntar las filas pedidas y recorta', async () => {
+    const { fetchPage, calls } = pager([
+      { page: [1, 2, 3, 4, 5], isDone: false, continueCursor: 'a' },
+      { page: [6, 7, 8, 9, 10], isDone: false, continueCursor: 'b' },
+      { page: [11], isDone: false, continueCursor: 'c' },
+    ]);
+    expect(await collectRecent(fetchPage, 8, 5)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(calls).toEqual([null, 'a']);
+  });
+
+  it('para en isDone', async () => {
+    const { fetchPage, calls } = pager([
+      { page: [1], isDone: false, continueCursor: 'a' },
+      { page: [2], isDone: true, continueCursor: 'b' },
+    ]);
+    expect(await collectRecent(fetchPage, 8, 5)).toEqual([1, 2]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('para en maxPages aunque no termine', async () => {
+    const { fetchPage, calls } = pager([{ page: [], isDone: false, continueCursor: 'x' }]);
+    expect(await collectRecent(fetchPage, 8, 3)).toEqual([]);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('una primera página vacía con isDone=false sigue pidiendo', async () => {
+    const { fetchPage } = pager([
+      { page: [], isDone: false, continueCursor: 'a' },
+      { page: [7], isDone: true, continueCursor: 'b' },
+    ]);
+    expect(await collectRecent(fetchPage, 8, 5)).toEqual([7]);
+  });
 });

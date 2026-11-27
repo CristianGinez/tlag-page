@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { ConvexHttpClient } from 'convex/browser';
 import { requireBotAdmin, json } from '@/features/bot-admin/lib/botApiAuth';
-import type { BotActivity } from '@/features/bot-admin/types';
+import { collectRecent } from '@/features/bot-admin/lib/activity';
+import type { BotActivity, BotInterventionLog } from '@/features/bot-admin/types';
 
 export const prerender = false;
 
@@ -16,10 +17,15 @@ export const GET: APIRoute = async (context) => {
 
   try {
     const [recent, latest, stats] = await Promise.all([
-      convex.query('interventions:recent' as any, {
-        decisions: ['responded', 'error'],
-        paginationOpts: { numItems: 8, cursor: null },
-      }),
+      collectRecent<BotInterventionLog>(
+        (cursor) =>
+          convex.query('interventions:recent' as any, {
+            decisions: ['responded', 'error'],
+            paginationOpts: { numItems: 8, cursor },
+          }) as Promise<any>,
+        8,
+        5,
+      ),
       convex.query('interventions:recent' as any, {
         paginationOpts: { numItems: 1, cursor: null },
       }),
@@ -27,7 +33,7 @@ export const GET: APIRoute = async (context) => {
     ]);
     const result: BotActivity = {
       latestTs: latest.page[0]?.ts ?? null,
-      recent: recent.page,
+      recent,
       stats,
     };
     return json({ ok: true, result });

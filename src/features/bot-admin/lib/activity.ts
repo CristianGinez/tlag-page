@@ -44,3 +44,20 @@ export function liveDuration(startedAt: number, now: number): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+/** Junta filas página a página (la consulta filtra después de leer una ventana, así que puede devolver páginas cortas). */
+export async function collectRecent<T>(
+  fetchPage: (cursor: string | null) => Promise<{ page: T[]; isDone: boolean; continueCursor: string }>,
+  want: number,
+  maxPages: number,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let cursor: string | null = null;
+  for (let i = 0; i < maxPages; i++) {
+    const res = await fetchPage(cursor);
+    rows.push(...res.page);
+    if (rows.length >= want || res.isDone) break;
+    cursor = res.continueCursor;
+  }
+  return rows.slice(0, want);
+}
