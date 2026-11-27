@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TrackedStreamer, Platform, LiveStream } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
 import { useBotData, botGet } from '../lib/botApi';
@@ -59,6 +59,9 @@ export default function StreamersManager() {
   const { data: streamers, setData: setStreamers, loading: listLoading, loadError, reload } =
     useBotData<TrackedStreamer[]>('streamers', []);
   const [live, setLive] = useState<LiveStream[]>([]);
+  // Solo la carga inicial reemplaza todo el manager por el error; un refresco fallido conserva la lista.
+  const loadedOnce = useRef(false);
+  if (!listLoading && !loadError) loadedOnce.current = true;
 
   const [showAdd, setShowAdd] = useState(false);
   const [platform, setPlatform] = useState<Platform>('twitch');
@@ -128,13 +131,13 @@ export default function StreamersManager() {
     setAddError(null);
     try {
       await postStreamers(action, args);
-      await reload();
       setLogin('');
       setChannelId('');
       setYoutubeLogin('');
       setDisplayName('');
       setAccentColor('');
       setShowAdd(false);
+      await reload();
     } catch (err) {
       setAddError(errorText(err));
     } finally {
@@ -212,7 +215,9 @@ export default function StreamersManager() {
   }
 
   if (listLoading) return <p className="adm-empty">Cargando…</p>;
-  if (loadError) return <p className="adm-error">No se pudieron cargar los datos: {loadError}</p>;
+  if (loadError && !loadedOnce.current) {
+    return <p className="adm-error">No se pudieron cargar los datos: {loadError}</p>;
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -229,6 +234,10 @@ export default function StreamersManager() {
           {showAdd ? 'Cerrar' : '+ Agregar'}
         </button>
       </div>
+
+      {loadError && (
+        <p className="adm-error" role="alert">No se pudo actualizar la lista: {loadError}</p>
+      )}
 
       {showAdd && (
         <form onSubmit={handleAdd} className="adm-card grid grid-cols-1 gap-3 md:grid-cols-2">
