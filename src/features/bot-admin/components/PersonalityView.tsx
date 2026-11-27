@@ -5,7 +5,7 @@ import { useBotData } from '../lib/botApi';
 import { relativeTime } from '../lib/activity';
 
 export default function PersonalityView() {
-  const { data: personality, setData: setPersonality, loading, loadError } =
+  const { data: personality, loading, loadError, reload } =
     useBotData<ServerPersonality | null>('personality', null);
   const loadedOnce = useRef(false);
   if (!loading && !loadError) loadedOnce.current = true;
@@ -27,8 +27,14 @@ export default function PersonalityView() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Error');
+      // learnNow devuelve un estado ({ ok, reason }), no la personalidad.
+      if (data.result?.ok === false) {
+        throw new Error(
+          data.result.reason ? `No se pudo reaprender: ${data.result.reason}` : 'No se pudo reaprender.',
+        );
+      }
       setSuccess(true);
-      if (data.result) setPersonality(data.result);
+      await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -44,6 +50,9 @@ export default function PersonalityView() {
   const feedback = (
     <>
       {error && <p className="adm-error" role="alert">{error}</p>}
+      {loadError && loadedOnce.current && (
+        <p className="adm-error" role="alert">No se pudo actualizar la personalidad: {loadError}</p>
+      )}
       {success && <p className="adm-live" role="status">Listo, el bot volvió a aprender.</p>}
     </>
   );
