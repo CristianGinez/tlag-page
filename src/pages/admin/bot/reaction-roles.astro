@@ -1,8 +1,12 @@
 ---
-import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
+import AdminShell from '@/features/admin/components/AdminShell.astro';
 import ReactionRolesManager from '@/features/bot-admin/components/ReactionRolesManager.tsx';
 ---
 
-<BotAdminLayout title="Reaction Roles" active="reaction-roles">
+<AdminShell
+  title="Roles con reacción"
+  active="reaction-roles"
+  description="Mensajes donde los miembros reaccionan con un emoji para recibir un rol."
+>
   <ReactionRolesManager client:load />
-</BotAdminLayout>
+</AdminShell>

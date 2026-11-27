@@ -1,156 +1,191 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactionRole } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
 import { useBotData } from '../lib/botApi';
 
-export default function ReactionRolesManager() {
-  const { data: roles, setData: setRoles, loading: listLoading, loadError } = useBotData<ReactionRole[]>('reaction-roles', []);
-  const [form, setForm] = useState({
-    messageId: '',
-    channelId: '',
-    emoji: '',
-    roleId: '',
-    description: '',
+async function postRoles(action: string, args: Record<string, unknown>) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const res = await fetch('/api/bot/reaction-roles', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+    },
+    body: JSON.stringify({ action, ...args }),
   });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Error');
+  return data.result;
+}
 
-  function setField(key: keyof typeof form, value: string) {
-    setForm(prev => ({ ...prev, [key]: value }));
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+const EMPTY_FORM = { messageId: '', channelId: '', emoji: '', roleId: '', description: '' };
+
+const FIELDS: { key: keyof typeof EMPTY_FORM; label: string; placeholder: string; mono?: boolean }[] = [
+  { key: 'messageId', label: 'ID del mensaje', placeholder: '123456789012345678', mono: true },
+  { key: 'channelId', label: 'ID del canal', placeholder: '123456789012345678', mono: true },
+  { key: 'emoji', label: 'Emoji', placeholder: '🎮 o nombre custom' },
+  { key: 'roleId', label: 'ID del rol', placeholder: '123456789012345678', mono: true },
+  { key: 'description', label: 'Descripción (opcional)', placeholder: 'Rol para jugadores de FIFA' },
+];
+
+export default function ReactionRolesManager() {
+  const { data: roles, setData: setRoles, loading, loadError, reload } =
+    useBotData<ReactionRole[]>('reaction-roles', []);
+  // Solo la carga inicial reemplaza todo por el error; un refresco fallido conserva la lista.
+  const loadedOnce = useRef(false);
+  if (!loading && !loadError) loadedOnce.current = true;
+
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  const [saving, setSaving] = useState<Set<string>>(new Set());
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+
+  function setField(key: keyof typeof EMPTY_FORM, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function callApi(action: string, args: Record<string, unknown>) {
-    setLoading(true);
-    setError(null);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch('/api/bot/reaction-roles', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        },
-        body: JSON.stringify({ action, ...args }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error');
-      return data.result;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      throw err;
-    } finally {
-      setLoading(false);
-    }
+  function setRowSaving(id: string, on: boolean) {
+    setSaving((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id); else next.delete(id);
+      return next;
+    });
+  }
+
+  function setRowError(id: string, msg: string | null) {
+    setRowErrors((prev) => {
+      const next = { ...prev };
+      if (msg) next[id] = msg; else delete next[id];
+      return next;
+    });
   }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!form.messageId || !form.channelId || !form.emoji || !form.roleId) {
-      return setError('Completá todos los campos requeridos (messageId, channelId, emoji, roleId)');
+      return setAddError('Completa el mensaje, el canal, el emoji y el rol.');
     }
+    setAdding(true);
+    setAddError(null);
     try {
-      const result = await callApi('add', {
+      await postRoles('add', {
         messageId: form.messageId,
         channelId: form.channelId,
         emoji: form.emoji,
         roleId: form.roleId,
         description: form.description || undefined,
       });
-      // Refresh list
-      const { data: { session: s2 } } = await supabase.auth.getSession();
-      const refreshRes = await fetch('/api/bot/reaction-roles', {
-        headers: s2 ? { Authorization: `Bearer ${s2.access_token}` } : {},
-      });
-      const refreshData = await refreshRes.json();
-      if (refreshData.ok) setRoles(refreshData.result || []);
-      setForm({ messageId: '', channelId: '', emoji: '', roleId: '', description: '' });
-    } catch (_) {}
+      setForm(EMPTY_FORM);
+      setShowAdd(false);
+      await reload();
+    } catch (err) {
+      setAddError(errorText(err));
+    } finally {
+      setAdding(false);
+    }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este reaction role?')) return;
+  async function handleDelete(r: ReactionRole) {
+    if (!confirm(`¿Quitar el rol con reacción ${r.emoji}?`)) return;
+    setRowError(r._id, null);
+    setRowSaving(r._id, true);
     try {
-      await callApi('remove', { reactionRoleId: id });
-      setRoles(prev => prev.filter(r => r._id !== id));
-    } catch (_) {}
+      await postRoles('remove', { reactionRoleId: r._id });
+      setRoles((prev) => prev.filter((x) => x._id !== r._id));
+    } catch (err) {
+      setRowError(r._id, errorText(err));
+    } finally {
+      setRowSaving(r._id, false);
+    }
   }
 
-  const fields: { key: keyof typeof form; label: string; placeholder: string; required?: boolean }[] = [
-    { key: 'messageId', label: 'Message ID', placeholder: '123456789012345678', required: true },
-    { key: 'channelId', label: 'Channel ID', placeholder: '123456789012345678', required: true },
-    { key: 'emoji',     label: 'Emoji',      placeholder: '🎮 o nombre custom', required: true },
-    { key: 'roleId',    label: 'Role ID',    placeholder: '123456789012345678', required: true },
-    { key: 'description', label: 'Descripción (opcional)', placeholder: 'Rol para jugadores de FIFA' },
-  ];
-
-  if (listLoading || loadError) {
-    return (
-      <p className="p-6 text-sm text-gray-400 rounded-2xl bg-white/5 border border-white/10">
-        {loadError ? `No se pudieron cargar los datos: ${loadError}` : 'Cargando…'}
-      </p>
-    );
+  if (loading) return <p className="adm-empty">Cargando…</p>;
+  if (loadError && !loadedOnce.current) {
+    return <p className="adm-error">No se pudieron cargar los datos: {loadError}</p>;
   }
 
   return (
-    <div className="space-y-8">
-      <section className="p-6 rounded-2xl bg-white/5 border border-white/10">
-        <h2 className="text-xl font-bold font-orbitron mb-4">Agregar Reaction Role</h2>
-        <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {fields.map(f => (
-            <div key={f.key} className={f.key === 'description' ? 'md:col-span-2' : ''}>
-              <label className="block text-xs uppercase tracking-widest text-gray-500 mb-1">
-                {f.label}
-              </label>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="adm-label">
+          {roles.length === 1 ? '1 rol con reacción' : `${roles.length} roles con reacción`}
+        </p>
+        <button
+          type="button"
+          className="adm-btn"
+          aria-expanded={showAdd}
+          onClick={() => { setShowAdd((v) => !v); setAddError(null); }}
+        >
+          {showAdd ? 'Cerrar' : '+ Agregar'}
+        </button>
+      </div>
+
+      {loadError && (
+        <p className="adm-error" role="alert">No se pudo actualizar la lista: {loadError}</p>
+      )}
+
+      {showAdd && (
+        <form onSubmit={handleAdd} className="adm-card grid grid-cols-1 gap-3 md:grid-cols-2">
+          {FIELDS.map((f) => (
+            <div key={f.key} className={`flex flex-col gap-1 ${f.key === 'description' ? 'md:col-span-2' : ''}`}>
+              <label className="adm-label" htmlFor={`rr-${f.key}`}>{f.label}</label>
               <input
+                id={`rr-${f.key}`}
                 type="text"
                 value={form[f.key]}
-                onChange={e => setField(f.key, e.target.value)}
+                onChange={(e) => setField(f.key, e.target.value)}
                 placeholder={f.placeholder}
-                className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-sm"
+                disabled={adding}
+                className={`adm-input ${f.mono ? 'adm-mono' : ''}`}
               />
             </div>
           ))}
-          <button
-            type="submit"
-            disabled={loading}
-            className="md:col-span-2 px-6 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg font-bold transition-colors"
-          >
-            {loading ? 'Procesando…' : 'Agregar reaction role'}
-          </button>
+          <div className="flex items-center gap-3 md:col-span-2">
+            <button type="submit" disabled={adding} className="adm-btn">
+              {adding ? 'Procesando…' : 'Agregar rol con reacción'}
+            </button>
+            {addError && <p className="adm-error" role="alert">{addError}</p>}
+          </div>
         </form>
-        {error && (
-          <div className="mt-4 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">{error}</div>
-        )}
-      </section>
+      )}
 
-      <section>
-        <h2 className="text-xl font-bold font-orbitron mb-4">Reaction Roles ({roles.length})</h2>
-        <div className="space-y-3">
-          {roles.map(r => (
-            <article key={r._id} className="p-4 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <span className="text-2xl">{r.emoji}</span>
-                <div>
-                  <p className="font-bold text-sm">{r.description || 'Sin descripción'}</p>
-                  <p className="text-xs text-gray-500 font-mono">
-                    msg:{r.messageId.slice(-6)} · ch:{r.channelId.slice(-6)} · role:{r.roleId.slice(-6)}
-                  </p>
+      {roles.length === 0 ? (
+        <p className="adm-empty">No hay roles con reacción configurados todavía.</p>
+      ) : (
+        <div className="adm-card py-0">
+          {roles.map((r) => {
+            const busy = saving.has(r._id);
+            const rowError = rowErrors[r._id];
+            return (
+              <div key={r._id} className="border-b border-[#1a1a1e] last:border-b-0">
+                <div className="adm-row border-b-0">
+                  <span className="w-9 flex-none text-center text-2xl" aria-hidden="true">{r.emoji}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{r.description || 'Sin descripción'}</p>
+                    <p className="adm-mono truncate">
+                      mensaje …{r.messageId.slice(-6)} · canal …{r.channelId.slice(-6)} · rol …{r.roleId.slice(-6)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="adm-btn-danger"
+                    disabled={busy}
+                    onClick={() => void handleDelete(r)}
+                  >
+                    Quitar
+                  </button>
                 </div>
+                {rowError && <p className="adm-error pb-2" role="alert">{rowError}</p>}
               </div>
-              <button
-                onClick={() => handleDelete(r._id)}
-                disabled={loading}
-                className="px-3 py-1 rounded text-xs font-bold bg-red-500/20 text-red-400 hover:bg-red-500/30 disabled:opacity-50"
-              >
-                Borrar
-              </button>
-            </article>
-          ))}
-          {roles.length === 0 && (
-            <p className="text-gray-500 italic">No hay reaction roles configurados.</p>
-          )}
+            );
+          })}
         </div>
-      </section>
+      )}
     </div>
   );
 }

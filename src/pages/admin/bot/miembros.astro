@@ -1,11 +1,12 @@
 ---
-import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
+import AdminShell from '@/features/admin/components/AdminShell.astro';
 import MembersTable from '@/features/bot-admin/components/MembersTable.tsx';
 ---
 
-<BotAdminLayout title="Miembros" active="miembros">
-  <p class="text-gray-500 text-sm mb-6">
-    Vista de solo lectura. El opt-out se gestiona desde Discord con <code class="bg-white/10 px-1 rounded">/olvidame</code>.
-  </p>
+<AdminShell
+  title="Miembros"
+  active="miembros"
+  description="Vista de solo lectura. El opt-out se gestiona desde Discord con /olvidame."
+>
   <MembersTable client:load />
-</BotAdminLayout>
+</AdminShell>
