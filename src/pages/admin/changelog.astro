@@ -1,0 +1,8 @@
+---
+import AdminShell from '@/features/admin/components/AdminShell.astro';
+import ChangelogForm from '@/features/admin/components/ChangelogForm';
+---
+
+<AdminShell title="Changelog" active="changelog" description="Publica las novedades en Discord y en la web.">
+  <ChangelogForm client:load />
+</AdminShell>

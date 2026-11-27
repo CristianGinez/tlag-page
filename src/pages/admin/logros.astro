@@ -1,0 +1,12 @@
+---
+import AdminShell from '@/features/admin/components/AdminShell.astro';
+import GrantBadge from '@/features/achievements/components/GrantBadge';
+import { getBadgeCatalog } from '@/features/achievements/lib/achievementsData';
+
+// El catálogo de logros es público (se ve en /logros). Solo se pasan los campos que se usan.
+const catalog = (await getBadgeCatalog()).map((b) => ({ slug: b.slug, name: b.name, rarity: b.rarity }));
+---
+
+<AdminShell title="Logros" active="logros" description="Dar un logro a mano a un usuario.">
+  <GrantBadge client:load catalog={catalog} />
+</AdminShell>
