@@ -1,0 +1,46 @@
+import type { Decision } from '../types';
+
+export const DECISIONS: readonly Decision[] = [
+  'responded',
+  'skipped_filter',
+  'skipped_classifier',
+  'skipped_human_replied',
+  'error',
+];
+
+export function isDecision(x: unknown): x is Decision {
+  return typeof x === 'string' && (DECISIONS as readonly string[]).includes(x);
+}
+
+const LABELS: Record<Decision, string> = {
+  responded: 'respondió',
+  skipped_filter: 'decidió no hablar',
+  skipped_classifier: 'decidió no hablar',
+  skipped_human_replied: 'un humano respondió antes',
+  error: 'error',
+};
+
+export function decisionLabel(d: Decision): string {
+  return LABELS[d];
+}
+
+const MIN = 60_000;
+const H = 60 * MIN;
+const D = 24 * H;
+
+export function relativeTime(ts: number, now: number): string {
+  const diff = now - ts;
+  if (diff < MIN) return 'hace un momento';
+  if (diff < H) return `hace ${Math.floor(diff / MIN)} min`;
+  if (diff < D) return `hace ${Math.floor(diff / H)} h`;
+  const days = Math.floor(diff / D);
+  return days === 1 ? 'hace 1 día' : `hace ${days} días`;
+}
+
+export function liveDuration(startedAt: number, now: number): string {
+  const total = Math.max(1, Math.floor((now - startedAt) / MIN));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}

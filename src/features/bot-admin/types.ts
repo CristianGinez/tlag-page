@@ -57,12 +57,45 @@ export interface ServerPersonality {
   lastLearnedAt: number;
 }
 
+export type Decision =
+  | 'responded'
+  | 'skipped_filter'
+  | 'skipped_classifier'
+  | 'skipped_human_replied'
+  | 'error';
+
 export interface BotInterventionLog {
   _id: string;
-  _creationTime: number;
   channelId: string;
-  decision: string;
-  confidence?: number;
+  channelName: string | null;
+  decision: Decision;
   reason?: string;
-  messageSnippet?: string;
+  confidence?: number;
+  ts: number;
+}
+
+export interface LiveStream {
+  platform: 'twitch' | 'youtube' | 'kick';
+  title: string;
+  category: string | null;
+  thumbnailUrl: string | null;
+  streamerAvatarUrl: string | null;
+  streamUrl: string;
+  startedAt: number;
+  displayName: string;
+  accentColor: string | null;
+}
+
+export interface BotActivity {
+  latestTs: number | null;
+  recent: BotInterventionLog[];
+  stats: {
+    total: number;
+    responded: number;
+    skipped_filter: number;
+    skipped_classifier: number;
+    skipped_human_replied: number;
+    error: number;
+    responseRate: number;
+  };
 }
