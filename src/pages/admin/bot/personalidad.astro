@@ -1,17 +1,8 @@
 ---
 import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
 import PersonalityView from '@/features/bot-admin/components/PersonalityView.tsx';
-import { convex } from '@/features/bot-admin/lib/convexClient';
-
-
-
-
-let personality: any = null;
-try {
-  personality = await convex.query('personality:getPersonality' as any, { scope: 'global' });
-} catch (_) {}
 ---
 
 <BotAdminLayout title="Personalidad del Bot" active="personalidad">
-  <PersonalityView client:load initialPersonality={personality} />
+  <PersonalityView client:load />
 </BotAdminLayout>

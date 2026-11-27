@@ -1,29 +1,7 @@
 ---
 import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
-import { convex } from '@/features/bot-admin/lib/convexClient';
-
-
-
-
-let streamers: any[] = [];
-let channelConfigs: any[] = [];
-let personality: any = null;
-
-try {
-  [streamers, channelConfigs, personality] = await Promise.all([
-    convex.query('streamers:list' as any, {}),
-    convex.query('channelConfig:listAll' as any, {}),
-    convex.query('personality:getPersonality' as any, { scope: 'global' }),
-  ]);
-} catch (_) {
-  // Convex puede no estar disponible en build/preview sin env vars
-}
-
-const activeStreamers = streamers.filter((s: any) => s.enabled).length;
-const channelsActive = channelConfigs.filter((c: any) => c.mode !== 'off').length;
-const lastLearned = personality?.lastLearnedAt
-  ? new Date(personality.lastLearnedAt).toLocaleString('es-AR')
-  : 'Nunca';
+// Los números se piden en el cliente (ver script): leerlos en SSR los dejaría
+// en el HTML para cualquiera, porque el acceso de admin se comprueba en el cliente.
 ---
 
 <BotAdminLayout title="Estado del Bot" active="overview">
@@ -31,7 +9,7 @@ const lastLearned = personality?.lastLearnedAt
     <article class="p-6 rounded-2xl bg-white/5 border border-white/10">
       <p class="text-gray-500 text-xs uppercase tracking-widest">Streamers trackeados</p>
       <p class="text-5xl font-black font-orbitron mt-2">
-        {activeStreamers}<span class="text-gray-500 text-2xl">/{streamers.length}</span>
+        <span id="stat-streamers-active">…</span><span class="text-gray-500 text-2xl">/<span id="stat-streamers-total">…</span></span>
       </p>
       <p class="text-gray-400 text-sm mt-2">activos / totales</p>
       <a href="/admin/bot/streamers" class="text-red-500 text-xs mt-4 inline-block hover:underline">Gestionar →</a>
@@ -39,15 +17,15 @@ const lastLearned = personality?.lastLearnedAt
 
     <article class="p-6 rounded-2xl bg-white/5 border border-white/10">
       <p class="text-gray-500 text-xs uppercase tracking-widest">Canales configurados</p>
-      <p class="text-5xl font-black font-orbitron mt-2">{channelsActive}</p>
+      <p id="stat-channels" class="text-5xl font-black font-orbitron mt-2">…</p>
       <p class="text-gray-400 text-sm mt-2">activos (no off)</p>
       <a href="/admin/bot/canales" class="text-red-500 text-xs mt-4 inline-block hover:underline">Gestionar →</a>
     </article>
 
     <article class="p-6 rounded-2xl bg-white/5 border border-white/10">
       <p class="text-gray-500 text-xs uppercase tracking-widest">Personalidad aprendida</p>
-      <p class="text-base font-mono mt-2 truncate">{lastLearned}</p>
-      <p class="text-gray-400 text-sm mt-2">{personality?.sampleSize ?? 0} mensajes muestreados</p>
+      <p id="stat-learned" class="text-base font-mono mt-2 truncate">…</p>
+      <p class="text-gray-400 text-sm mt-2"><span id="stat-samples">…</span> mensajes muestreados</p>
       <a href="/admin/bot/personalidad" class="text-red-500 text-xs mt-4 inline-block hover:underline">Ver →</a>
     </article>
   </div>
@@ -80,3 +58,33 @@ const lastLearned = personality?.lastLearnedAt
     </article>
   </div>
 </BotAdminLayout>
+
+<script>
+  import { botGet } from '@/features/bot-admin/lib/botApi';
+
+  document.addEventListener('astro:page-load', async () => {
+    const el = (id: string) => document.getElementById(id);
+    if (!el('stat-streamers-active')) return;
+    const set = (id: string, value: string | number) => {
+      const node = el(id);
+      if (node) node.textContent = String(value);
+    };
+    try {
+      const [streamers, channels, personality] = await Promise.all([
+        botGet<{ enabled: boolean }[]>('streamers'),
+        botGet<{ mode: string }[]>('channels'),
+        botGet<{ lastLearnedAt?: number; sampleSize?: number } | null>('personality'),
+      ]);
+      set('stat-streamers-active', streamers.filter((s) => s.enabled).length);
+      set('stat-streamers-total', streamers.length);
+      set('stat-channels', channels.filter((c) => c.mode !== 'off').length);
+      set('stat-learned', personality?.lastLearnedAt
+        ? new Date(personality.lastLearnedAt).toLocaleString('es-AR')
+        : 'Nunca');
+      set('stat-samples', personality?.sampleSize ?? 0);
+    } catch (err) {
+      console.error('[bot overview]', err);
+      for (const id of ['stat-streamers-active', 'stat-streamers-total', 'stat-channels', 'stat-learned', 'stat-samples']) set(id, '—');
+    }
+  });
+</script>

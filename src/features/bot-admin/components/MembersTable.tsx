@@ -1,11 +1,9 @@
 import { useState, useMemo } from 'react';
 import type { BotMember } from '../types';
+import { useBotData } from '../lib/botApi';
 
-interface Props {
-  initialMembers: BotMember[];
-}
-
-export default function MembersTable({ initialMembers }: Props) {
+export default function MembersTable() {
+  const { data: initialMembers, loading, loadError } = useBotData<BotMember[]>('members', []);
   const [search, setSearch] = useState('');
   const [onlyOptOut, setOnlyOptOut] = useState(false);
   const [sortBy, setSortBy] = useState<'recent' | 'username'>('recent');
@@ -21,6 +19,14 @@ export default function MembersTable({ initialMembers }: Props) {
     else list.sort((a, b) => a.username.localeCompare(b.username));
     return list;
   }, [initialMembers, search, onlyOptOut, sortBy]);
+
+  if (loading || loadError) {
+    return (
+      <p className="p-6 text-sm text-gray-400 rounded-2xl bg-white/5 border border-white/10">
+        {loadError ? `No se pudieron cargar los datos: ${loadError}` : 'Cargando…'}
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-4">

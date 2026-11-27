@@ -1,17 +1,8 @@
 ---
 import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
 import ChannelsManager from '@/features/bot-admin/components/ChannelsManager.tsx';
-import { convex } from '@/features/bot-admin/lib/convexClient';
-
-
-
-
-let initialChannels: any[] = [];
-try {
-  initialChannels = await convex.query('channelConfig:listAll' as any, {});
-} catch (_) {}
 ---
 
 <BotAdminLayout title="Configuración de Canales" active="canales">
-  <ChannelsManager client:load initialChannels={initialChannels} />
+  <ChannelsManager client:load />
 </BotAdminLayout>

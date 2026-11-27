@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ChannelConfig, ConversationalMode } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
+import { useBotData } from '../lib/botApi';
 
 const MODES: { value: ConversationalMode; label: string; desc: string }[] = [
   { value: 'off',      label: 'Off',      desc: 'Bot silenciado' },
@@ -9,12 +10,8 @@ const MODES: { value: ConversationalMode; label: string; desc: string }[] = [
   { value: 'chatty',   label: 'Charlatán',desc: 'Responde frecuentemente' },
 ];
 
-interface Props {
-  initialChannels: ChannelConfig[];
-}
-
-export default function ChannelsManager({ initialChannels }: Props) {
-  const [channels, setChannels] = useState(initialChannels);
+export default function ChannelsManager() {
+  const { data: channels, setData: setChannels, loading, loadError } = useBotData<ChannelConfig[]>('channels', []);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [personalityEdits, setPersonalityEdits] = useState<Record<string, string>>({});
@@ -72,6 +69,14 @@ export default function ChannelsManager({ initialChannels }: Props) {
     } finally {
       setSaving(null);
     }
+  }
+
+  if (loading || loadError) {
+    return (
+      <p className="p-6 text-sm text-gray-400 rounded-2xl bg-white/5 border border-white/10">
+        {loadError ? `No se pudieron cargar los datos: ${loadError}` : 'Cargando…'}
+      </p>
+    );
   }
 
   return (

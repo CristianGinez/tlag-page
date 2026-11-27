@@ -1,17 +1,8 @@
 ---
 import BotAdminLayout from '@/features/bot-admin/components/BotAdminLayout.astro';
 import ReactionRolesManager from '@/features/bot-admin/components/ReactionRolesManager.tsx';
-import { convex } from '@/features/bot-admin/lib/convexClient';
-
-
-
-
-let initialRoles: any[] = [];
-try {
-  initialRoles = await convex.query('reactionRoles:listAll' as any, {});
-} catch (_) {}
 ---
 
 <BotAdminLayout title="Reaction Roles" active="reaction-roles">
-  <ReactionRolesManager client:load initialRoles={initialRoles} />
+  <ReactionRolesManager client:load />
 </BotAdminLayout>

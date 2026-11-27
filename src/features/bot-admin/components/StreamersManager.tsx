@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import type { TrackedStreamer, Platform } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
+import { useBotData } from '../lib/botApi';
 
 const PLATFORM_COLOR: Record<Platform, string> = { twitch: '#9146FF', youtube: '#FF0000', kick: '#53FC18' };
-
-interface Props {
-  initialStreamers: TrackedStreamer[];
-}
 
 interface EditState {
   streamer: TrackedStreamer;
@@ -15,8 +12,8 @@ interface EditState {
   platformLogin: string;
 }
 
-export default function StreamersManager({ initialStreamers }: Props) {
-  const [streamers, setStreamers] = useState(initialStreamers);
+export default function StreamersManager() {
+  const { data: streamers, setData: setStreamers, loading: listLoading, loadError } = useBotData<TrackedStreamer[]>('streamers', []);
   const [platform, setPlatform] = useState<Platform>('twitch');
   const [login, setLogin] = useState('');
   const [channelId, setChannelId] = useState('');
@@ -152,6 +149,14 @@ export default function StreamersManager({ initialStreamers }: Props) {
     } finally {
       setEditLoading(false);
     }
+  }
+
+  if (listLoading || loadError) {
+    return (
+      <p className="p-6 text-sm text-gray-400 rounded-2xl bg-white/5 border border-white/10">
+        {loadError ? `No se pudieron cargar los datos: ${loadError}` : 'Cargando…'}
+      </p>
+    );
   }
 
   return (

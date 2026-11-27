@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import type { ReactionRole } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
+import { useBotData } from '../lib/botApi';
 
-interface Props {
-  initialRoles: ReactionRole[];
-}
-
-export default function ReactionRolesManager({ initialRoles }: Props) {
-  const [roles, setRoles] = useState(initialRoles);
+export default function ReactionRolesManager() {
+  const { data: roles, setData: setRoles, loading: listLoading, loadError } = useBotData<ReactionRole[]>('reaction-roles', []);
   const [form, setForm] = useState({
     messageId: '',
     channelId: '',
@@ -85,6 +82,14 @@ export default function ReactionRolesManager({ initialRoles }: Props) {
     { key: 'roleId',    label: 'Role ID',    placeholder: '123456789012345678', required: true },
     { key: 'description', label: 'Descripción (opcional)', placeholder: 'Rol para jugadores de FIFA' },
   ];
+
+  if (listLoading || loadError) {
+    return (
+      <p className="p-6 text-sm text-gray-400 rounded-2xl bg-white/5 border border-white/10">
+        {loadError ? `No se pudieron cargar los datos: ${loadError}` : 'Cargando…'}
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-8">

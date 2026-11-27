@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import type { ServerPersonality } from '../types';
 import { supabase } from '@/features/auth/lib/supabase';
+import { useBotData } from '../lib/botApi';
 
-interface Props {
-  initialPersonality: ServerPersonality | null;
-}
-
-export default function PersonalityView({ initialPersonality }: Props) {
-  const [personality, setPersonality] = useState(initialPersonality);
+export default function PersonalityView() {
+  const { data: personality, setData: setPersonality, loading, loadError } = useBotData<ServerPersonality | null>('personality', null);
   const [learning, setLearning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -33,6 +30,14 @@ export default function PersonalityView({ initialPersonality }: Props) {
     } finally {
       setLearning(false);
     }
+  }
+
+  if (loading || loadError) {
+    return (
+      <p className="p-6 text-sm text-gray-400 rounded-2xl bg-white/5 border border-white/10">
+        {loadError ? `No se pudieron cargar los datos: ${loadError}` : 'Cargando…'}
+      </p>
+    );
   }
 
   if (!personality) {
