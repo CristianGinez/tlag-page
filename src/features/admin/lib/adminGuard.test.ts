@@ -54,6 +54,11 @@ describe('isAdminUser', () => {
     expect(await isAdminUser({ id: 'u', app_metadata: { is_admin: 'true' } }, client)).toBe(false);
   });
 
+  it('si el cliente lanza devuelve false', async () => {
+    const client: SupabaseLike = { from() { throw new Error('sin red'); } };
+    expect(await isAdminUser({ id: 'u' }, client)).toBe(false);
+  });
+
   it('si la consulta da error devuelve false', async () => {
     const { client } = fakeClient({ error: { message: 'x' } });
     expect(await isAdminUser({ id: 'u' }, client)).toBe(false);
