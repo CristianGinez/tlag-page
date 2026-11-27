@@ -35,36 +35,34 @@ export const LeagueFixtureManager: React.FC<LeagueFixtureManagerProps> = ({ init
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       {msg && (
-        <div className={`fixed top-6 right-6 z-50 px-4 py-2 rounded-lg font-bold text-sm shadow-xl ${msg.startsWith('✓') ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <p role="status" className={msg.startsWith('✓') ? 'adm-desc' : 'adm-error'}>
           {msg}
-        </div>
+        </p>
       )}
-      {saving && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-black/80 px-4 py-2 rounded-full text-white text-sm">
-          Guardando...
-        </div>
-      )}
+      {saving && <p role="status" className="adm-desc">Guardando…</p>}
+
+      {fixture.length === 0 && <p className="adm-empty">Todavía no hay jornadas cargadas.</p>}
 
       {fixture.map((round, ri) => (
-        <div key={ri} className="bg-[#0f0f0f] border border-white/10 rounded-xl overflow-hidden">
-          <div className="px-5 py-3 bg-white/5 border-b border-white/10 flex items-center gap-2">
-            <div className="w-1.5 h-5 bg-blue-500 rounded-full"></div>
-            <h3 className="font-bold text-white font-orbitron text-sm uppercase">{round.name}</h3>
+        <div key={ri} className="adm-card p-0 overflow-hidden">
+          <div className="px-3.5 py-2.5 border-b border-[#1f1f23]">
+            <h3 className="text-sm">{round.name}</h3>
           </div>
-          <div className="divide-y divide-white/5">
+          <div>
             {round.matches.map((match: any) => (
-              <div key={match.id} className="p-4 grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
-                <span className="text-white font-bold text-sm text-right col-span-1 md:col-span-1">{match.homeTeam}</span>
+              <div key={match.id} className="px-3.5 py-3 grid grid-cols-1 md:grid-cols-5 gap-3 items-center border-b border-[#1a1a1e] last:border-b-0">
+                <span className="text-sm font-medium md:text-right">{match.homeTeam}</span>
 
-                <div className="flex items-center justify-center gap-2 col-span-1 md:col-span-1">
+                <div className="flex items-center justify-center gap-2">
                   <input
                     type="number"
                     min="0"
                     defaultValue={match.homeScore ?? ''}
                     placeholder="–"
-                    className="w-14 text-center bg-black/50 border border-white/10 rounded px-2 py-1 text-white text-sm font-mono focus:outline-none focus:border-blue-500"
+                    aria-label={`Goles de ${match.homeTeam}`}
+                    className="adm-input adm-mono w-14 text-center"
                     onBlur={e => {
                       const v = e.target.value === '' ? null : Number(e.target.value);
                       setFixture(prev => prev.map((r, i) => i === ri ? {
@@ -73,13 +71,14 @@ export const LeagueFixtureManager: React.FC<LeagueFixtureManagerProps> = ({ init
                       } : r));
                     }}
                   />
-                  <span className="text-gray-500">–</span>
+                  <span className="text-[#6e6e78]">–</span>
                   <input
                     type="number"
                     min="0"
                     defaultValue={match.awayScore ?? ''}
                     placeholder="–"
-                    className="w-14 text-center bg-black/50 border border-white/10 rounded px-2 py-1 text-white text-sm font-mono focus:outline-none focus:border-blue-500"
+                    aria-label={`Goles de ${match.awayTeam}`}
+                    className="adm-input adm-mono w-14 text-center"
                     onBlur={e => {
                       const v = e.target.value === '' ? null : Number(e.target.value);
                       setFixture(prev => prev.map((r, i) => i === ri ? {
@@ -90,11 +89,12 @@ export const LeagueFixtureManager: React.FC<LeagueFixtureManagerProps> = ({ init
                   />
                 </div>
 
-                <span className="text-white font-bold text-sm col-span-1">{match.awayTeam}</span>
+                <span className="text-sm font-medium">{match.awayTeam}</span>
 
                 <select
                   defaultValue={match.status}
-                  className="bg-black/50 border border-white/10 rounded px-2 py-1 text-white text-xs focus:outline-none focus:border-blue-500 col-span-1"
+                  aria-label={`Estado de ${match.homeTeam} contra ${match.awayTeam}`}
+                  className="adm-input"
                   onChange={e => {
                     setFixture(prev => prev.map((r, i) => i === ri ? {
                       ...r,
@@ -117,7 +117,7 @@ export const LeagueFixtureManager: React.FC<LeagueFixtureManagerProps> = ({ init
                       match_date: current.status === 'played' ? 'Finalizado' : current.date,
                     });
                   }}
-                  className="px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold rounded-lg transition-colors col-span-1"
+                  className="adm-btn"
                 >
                   Guardar
                 </button>

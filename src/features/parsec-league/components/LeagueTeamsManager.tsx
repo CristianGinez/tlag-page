@@ -49,42 +49,40 @@ export const LeagueTeamsManager: React.FC<LeagueTeamsManagerProps> = ({ initialT
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-white/10">
+    <div className="flex flex-col gap-2">
       {msg && (
-        <div className={`fixed top-6 right-6 z-50 px-4 py-2 rounded-lg font-bold text-sm shadow-xl ${msg.startsWith('✓') ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <p role="status" className={msg.startsWith('✓') ? 'adm-desc' : 'adm-error'}>
           {msg}
-        </div>
+        </p>
       )}
-      {saving && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-black/80 px-4 py-2 rounded-full text-white text-sm">
-          Guardando...
-        </div>
-      )}
+      {saving && <p role="status" className="adm-desc">Guardando…</p>}
 
-      <table className="w-full text-left border-collapse">
-        <thead className="bg-[#0a0a0a] text-xs uppercase text-gray-500 font-mono border-b border-white/10">
+      <div className="adm-card overflow-x-auto p-0">
+      <table className="w-full text-left border-collapse text-[13px]">
+        <thead className="text-xs text-[#6e6e78] border-b border-[#1f1f23]">
           <tr>
-            <th className="px-4 py-3">Equipo</th>
-            {STAT_FIELDS.map(f => <th key={f} className="px-3 py-3 text-center">{f}</th>)}
-            <th className="px-3 py-3">Forma</th>
-            <th className="px-3 py-3"></th>
+            <th className="px-3.5 py-2.5 font-medium">Equipo</th>
+            {STAT_FIELDS.map(f => <th key={f} className="px-2 py-2.5 text-center font-medium adm-mono">{f}</th>)}
+            <th className="px-2 py-2.5 font-medium">Forma</th>
+            <th className="px-2 py-2.5"></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody>
           {teams.map((team, ti) => (
-            <tr key={team.id} className="hover:bg-white/2 transition-colors">
-              <td className="px-4 py-3">
+            <tr key={team.id} className="border-b border-[#1a1a1e] last:border-b-0">
+              <td className="px-3.5 py-2.5">
                 <div className="flex items-center gap-2">
                   {team.logo && <img src={team.logo} alt={team.name} className="w-6 h-6 rounded-full object-contain" />}
-                  <span className="text-white text-sm font-semibold">{team.name}</span>
+                  <span className="font-medium">{team.name}</span>
                 </div>
               </td>
               {STAT_FIELDS.map(f => (
-                <td key={f} className="px-3 py-3 text-center">
+                <td key={f} className="px-1.5 py-2.5 text-center">
                   <input
                     type="number"
                     defaultValue={(team as any)[f]}
-                    className="w-12 text-center bg-black/50 border border-white/10 rounded px-1 py-1 text-white text-xs font-mono focus:outline-none focus:border-green-500"
+                    aria-label={`${f} de ${team.name}`}
+                    className="adm-input adm-mono w-14 text-center"
                     onBlur={e => {
                       const v = Number(e.target.value);
                       setTeams(prev => prev.map((t, i) => i === ti ? { ...t, [f]: v } : t));
@@ -92,23 +90,21 @@ export const LeagueTeamsManager: React.FC<LeagueTeamsManagerProps> = ({ initialT
                   />
                 </td>
               ))}
-              <td className="px-3 py-3">
+              <td className="px-2 py-2.5">
                 <input
                   type="text"
                   defaultValue={(team.form ?? []).join(',')}
                   placeholder="W,L,D"
-                  className="w-24 bg-black/50 border border-white/10 rounded px-2 py-1 text-white text-xs font-mono focus:outline-none focus:border-green-500"
+                  aria-label={`Forma de ${team.name}`}
+                  className="adm-input adm-mono w-24"
                   onBlur={e => {
                     const form = e.target.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
                     setTeams(prev => prev.map((t, i) => i === ti ? { ...t, form } : t));
                   }}
                 />
               </td>
-              <td className="px-3 py-3">
-                <button
-                  onClick={() => saveTeam(team)}
-                  className="px-3 py-1.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold rounded-lg transition-colors"
-                >
+              <td className="px-2 py-2.5">
+                <button onClick={() => saveTeam(team)} className="adm-btn">
                   Guardar
                 </button>
               </td>
@@ -116,6 +112,7 @@ export const LeagueTeamsManager: React.FC<LeagueTeamsManagerProps> = ({ initialT
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };

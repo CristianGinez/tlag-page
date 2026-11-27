@@ -19,8 +19,8 @@ const EMPTY: Draft = {
   save_prefix: '', save_exclude: [], boards: [],
 };
 
-const input = 'w-full bg-black border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:border-white/40 outline-none';
-const lbl = 'block text-xs text-gray-400 font-mono mb-1 uppercase tracking-wider';
+const input = 'adm-input';
+const lbl = 'adm-label block mb-1';
 
 export function GamesManager() {
   const [games, setGames] = useState<Game[]>([]);
@@ -69,29 +69,30 @@ export function GamesManager() {
 
   return (
     <div className="space-y-6">
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && <p className="adm-error">{error}</p>}
 
       <button
         onClick={() => { setEditing({ ...EMPTY }); setIsNew(true); }}
-        className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded text-sm text-white cursor-pointer"
+        className="adm-btn self-start"
       >
-        + Nuevo juego
+        Nuevo juego
       </button>
 
-      <div className="space-y-3">
+      <div className="adm-card">
+        {games.length === 0 && !error && <p className="adm-empty">Todavía no hay juegos en el catálogo.</p>}
         {games.map((g) => (
-          <div key={g.slug} className="flex flex-wrap items-center gap-3 p-4 rounded-xl border border-white/10 bg-white/5">
+          <div key={g.slug} className="adm-row flex-wrap">
             <div className="flex-1 min-w-[200px]">
-              <p className="font-bold text-white">{g.title}</p>
-              <p className="text-xs text-gray-500 font-mono">
+              <p className="text-sm font-semibold">{g.title}</p>
+              <p className="adm-mono">
                 /{g.slug} · {g.status} · v{g.version} · {g.plays} partidas
               </p>
             </div>
             <GamePlayer game={g} preview label="Probar" />
-            <button onClick={() => bumpVersion(g)} className="px-3 py-1.5 text-xs border border-white/20 rounded cursor-pointer">+ Versión</button>
-            <button onClick={() => { setEditing({ ...g }); setIsNew(false); }} className="px-3 py-1.5 text-xs border border-white/20 rounded cursor-pointer">Editar</button>
-            <button onClick={() => setScoresFor(scoresFor === g.slug ? null : g.slug)} className="px-3 py-1.5 text-xs border border-white/20 rounded cursor-pointer">Marcas</button>
-            <button onClick={() => remove(g)} className="px-3 py-1.5 text-xs border border-red-500/40 text-red-400 rounded cursor-pointer">Borrar</button>
+            <button onClick={() => bumpVersion(g)} className="adm-btn-ghost">Subir versión</button>
+            <button onClick={() => { setEditing({ ...g }); setIsNew(false); }} className="adm-btn-ghost">Editar</button>
+            <button onClick={() => setScoresFor(scoresFor === g.slug ? null : g.slug)} className="adm-btn-ghost">Marcas</button>
+            <button onClick={() => remove(g)} className="adm-btn-danger">Borrar</button>
           </div>
         ))}
       </div>
@@ -99,8 +100,8 @@ export function GamesManager() {
       {scoresFor && <RecentScores slug={scoresFor} />}
 
       {editing && (
-        <div className="p-6 rounded-xl border border-white/10 bg-black/60 space-y-4">
-          <h2 className="font-orbitron text-white">{isNew ? 'Nuevo juego' : `Editar ${editing.slug}`}</h2>
+        <div className="adm-card flex flex-col gap-4 p-4">
+          <h2 className="text-base">{isNew ? 'Nuevo juego' : `Editar ${editing.slug}`}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div><label className={lbl}>Slug</label><input className={input} value={editing.slug} disabled={!isNew} onChange={(e) => set({ slug: e.target.value })} /></div>
             <div><label className={lbl}>Título</label><input className={input} value={editing.title} onChange={(e) => set({ title: e.target.value })} /></div>
@@ -126,10 +127,10 @@ export function GamesManager() {
             <div><label className={lbl}>Claves sin sincronizar (coma)</label><input className={input} value={(editing.save_exclude ?? []).join(', ')} onChange={(e) => set({ save_exclude: list(e.target.value) })} /></div>
             <div className="md:col-span-2">
               <label className={lbl}>Marcadores (tiempo mínimo / máximo en segundos)</label>
-              {(editing.boards ?? []).length === 0 && <p className="text-xs text-gray-500">Este juego no tiene marcadores.</p>}
+              {(editing.boards ?? []).length === 0 && <p className="adm-desc">Este juego no tiene marcadores.</p>}
               {(editing.boards ?? []).map((b, i) => (
                 <div key={b.id} className="flex items-center gap-2 mb-2">
-                  <span className="w-24 text-sm text-white">{b.label}</span>
+                  <span className="w-24 text-sm">{b.label}</span>
                   <input type="number" min={1} className={input} value={b.min_s}
                     onChange={(e) => set({ boards: (editing.boards ?? []).map((x, j) => (j === i ? { ...x, min_s: Number(e.target.value) } : x)) })} />
                   <input type="number" min={1} className={input} value={b.max_s}
@@ -139,8 +140,8 @@ export function GamesManager() {
             </div>
           </div>
           <div className="flex gap-3">
-            <button onClick={save} disabled={saving} className="px-5 py-2 bg-white text-black font-bold rounded cursor-pointer disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</button>
-            <button onClick={() => setEditing(null)} className="px-5 py-2 border border-white/20 rounded text-white cursor-pointer">Cancelar</button>
+            <button onClick={save} disabled={saving} className="adm-btn">{saving ? 'Guardando…' : 'Guardar'}</button>
+            <button onClick={() => setEditing(null)} className="adm-btn-ghost">Cancelar</button>
           </div>
         </div>
       )}
@@ -163,20 +164,20 @@ function RecentScores({ slug }: { slug: string }) {
     if (res.ok) load();
   }
 
-  if (!scores) return <p className="text-gray-500 text-sm">Cargando marcas…</p>;
-  if (!scores.length) return <p className="text-gray-500 text-sm">Sin marcas todavía.</p>;
+  if (!scores) return <p className="adm-desc">Cargando marcas…</p>;
+  if (!scores.length) return <p className="adm-empty">Sin marcas todavía.</p>;
   return (
-    <div className="p-4 rounded-xl border border-white/10 bg-black/40">
-      <h3 className="font-orbitron text-white text-sm mb-3">Marcas recientes · {slug}</h3>
-      <ul className="space-y-1">
+    <div className="adm-card">
+      <h3 className="text-sm mb-3">Marcas recientes · {slug}</h3>
+      <ul>
         {scores.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 text-sm">
-            <span className="flex-1 text-white truncate">{s.name}</span>
-            <span className="text-gray-400">{s.board}</span>
-            <span className="font-mono text-white">{formatTime(s.time_ms)}</span>
-            <span className="text-yellow-400 w-4">{s.rank}</span>
-            <span className="text-gray-500 text-xs">{new Date(s.created_at).toLocaleString('es')}</span>
-            <button onClick={() => remove(s.id)} className="px-2 py-0.5 text-xs border border-red-500/40 text-red-400 rounded cursor-pointer">Borrar</button>
+          <li key={s.id} className="adm-row text-sm">
+            <span className="flex-1 truncate">{s.name}</span>
+            <span className="text-[#a3a3ad]">{s.board}</span>
+            <span className="adm-mono text-[#ececef]">{formatTime(s.time_ms)}</span>
+            <span className="w-4">{s.rank}</span>
+            <span className="adm-mono">{new Date(s.created_at).toLocaleString('es')}</span>
+            <button onClick={() => remove(s.id)} className="adm-btn-danger">Borrar</button>
           </li>
         ))}
       </ul>
