@@ -1,6 +1,6 @@
 # Rediseño del panel admin
 
-Fecha: 2026-11-26 · Estado: borrador para aprobación
+Fecha: 2026-11-26 · Estado: aprobado (2026-11-27)
 
 ## Por qué
 
@@ -141,16 +141,16 @@ Los valores se definen una vez, como clases o variables, en el shell del admin, 
 
 ### Cómo se cargan los datos del inicio
 
-- Los datos que ya son públicos hoy (`streamers:list`, `channelConfig:listAll`, `personality:getPersonality`, `streamAnnouncer:listActive`) pueden seguir leyéndose por SSR con `convexClient`.
-- "Lo último que hizo", la última actividad y el resumen de 24 h se piden **desde el cliente**, después del chequeo de admin, a un endpoint nuevo `GET /api/bot/activity`. Ese endpoint usa `requireBotAdmin` + la deploy key, como el resto de `/api/bot/*`.
+- **Todo se pide desde el cliente** con `botGet`/`useBotData`: los números (`/api/bot/streamers`, `/api/bot/channels`, `/api/bot/personality`), "En vivo ahora" (endpoint nuevo `GET /api/bot/live`, que llama a `streamAnnouncer:listActive`) y "Lo último que hizo", la última actividad y el resumen de 24 h (endpoint nuevo `GET /api/bot/activity`). Todos usan `requireBotAdmin` + la deploy key, como el resto de `/api/bot/*`.
 
-## Problemas encontrados (existían antes)
+## Problemas encontrados (existían antes) — ya resueltos
 
-1. **El formulario de changelog no pide autenticación.** El frontmatter de `admin.astro` acepta cualquier `POST` a `/admin` y envía el mensaje al webhook de Discord. Además inserta en `site_changelog` con el cliente SSR, que no ve al usuario. **Arreglo dentro del rediseño:** `/admin/changelog` manda la publicación a un endpoint `POST /api/admin/changelog` que exige `Authorization: Bearer`, verifica admin igual que `/api/admin/vips`, envía a Discord e inserta con `createServiceClient()`.
-2. **Registro (`/admin/bot/auditoria`) consulta una función que no existe** (`botInterventionsLog:list`), así que nunca muestra datos. Se arregla usando `interventions:recent`.
-3. **Las funciones de administración del bot en Convex no están protegidas.** `requireAdmin` (`convex/lib/auth.ts`) deja pasar a cualquiera que llame sin identidad, porque asume que solo el servidor de Astro lo hace. Pero la URL de Convex es pública (va en el JS de la web), así que cualquiera puede llamar `streamers:addTwitch`, `streamers:remove`, `reactionRoles:*`, etc. directamente. Además `channelConfig:setMode` no tiene ningún chequeo. **Se arregla aparte y antes del rediseño:** todas las funciones pasan a ser internas, salvo `streamAnnouncer:listActive` (la usa el feed público) y los webhooks de `http.ts`. Todos los que llaman (web SSR, `/api/bot/*`, el bot, el servidor MCP y `scripts/streamer.mjs`) se autentican con la deploy key. El orden es: primero los que llaman, después las funciones.
-   - Queda pendiente para el rediseño: las páginas `/admin/bot/*` leen datos por SSR y los ponen en el HTML **antes** del chequeo de admin, que se hace en el cliente. Por ejemplo, los miembros y los mensajes de ejemplo de la personalidad. En el rediseño, esas lecturas pasan al cliente vía `/api/bot/*` con Bearer, igual que "Lo último que hizo".
-4. **`/api/bot/*` devolvía 500** porque `CONVEX_DEPLOY_KEY` era del deployment anterior. Ya se generó la clave nueva; falta confirmar que funciona después del redeploy.
+Se cerraron antes del rediseño, con commits propios:
+
+1. **Changelog sin autenticación** → `POST /api/admin/changelog` con Bearer + `admin_users` (commit `ff3e44b`). El formulario de `/admin` ya lo usa; en el rediseño solo se mueve a `/admin/changelog`.
+2. **Convex abierto** → todas las funciones son internas salvo `streamAnnouncer:listActive` y los webhooks; todos los que llaman usan la deploy key (repo del bot `7a18284`, `4052853`, `4b3b1f5`; web `37220fc`).
+3. **Datos del bot en el HTML por SSR** → las páginas `/admin/bot/*` ya no leen en el servidor; los componentes usan `useBotData`/`botGet` (`src/features/bot-admin/lib/botApi.ts`) contra `/api/bot/*` (commit `f3d7508`). **Regla para el rediseño: ningún dato privado se lee en SSR en páginas de admin.**
+4. **Registro (`/admin/bot/auditoria`) consulta una función que no existe** (`botInterventionsLog:list`) → se arregla con `interventions:recent` (ver "Trabajo en el repo del bot").
 
 ## Qué queda a criterio de quien lo construya
 
